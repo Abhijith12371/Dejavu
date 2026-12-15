@@ -1,0 +1,45 @@
+[
+  {
+    "key": "recurrence",
+    "label": "1 · Recurring: payments DB pool",
+    "story": "A pattern the team has hit twice before. With memory, the agent should recognise it at once and warn that restarts don't help.",
+    "service": "payments-api",
+    "title": "payments-api p99 > 20s, 500s on POST /v1/charges",
+    "alert": "[FIRING] PaymentsApiHighErrorRate severity=critical service=payments-api error_rate=31.4% p99_latency=24.8s since 2026-12-15T17:42Z",
+    "logs": "2026-12-15T17:42:11.904Z ERROR [http-nio-8080-exec-212] c.l.p.ChargeController - charge failed merchant=m_88213\njava.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 30000ms.\n2026-12-15T17:42:12.331Z WARN  pgbouncer: closing because: no more connections allowed (max_client_conn) (age=0s)\n2026-12-15T17:43:02.007Z INFO  deploy: chargeback-sync CronJob v1.4.0 started (schedule */10 * * * *)\npg_stat_activity: 162 rows state='idle in transaction' application_name='chargeback-sync'"
+  },
+  {
+    "key": "novel",
+    "label": "2 · Novel: DNS timeouts in checkout",
+    "story": "Nothing like this is in memory. The agent can only give generic advice. Resolve it and commit the postmortem so the agent learns.",
+    "service": "checkout-web",
+    "title": "checkout-web intermittent 5s stalls calling tax provider",
+    "alert": "[FIRING] CheckoutLatencyP95 severity=warning service=checkout-web p95=5.4s upstream=api.taxjar.com",
+    "logs": "2026-12-15T18:05:44.120Z WARN  fetch failed: getaddrinfo EAI_AGAIN api.taxjar.com\n2026-12-15T18:05:49.127Z ERROR TaxClient: request to https://api.taxjar.com/v2/taxes failed after 5003ms: dial tcp: lookup api.taxjar.com on 10.96.0.10:53: read udp 10.4.7.21:48211->10.96.0.10:53: i/o timeout\nkube-system/coredns-7d8c9f6b5-x2k9p: container_cpu_cfs_throttled_periods_total rising (limit 100m)",
+    "suggested_resolution": {
+      "root_cause": "CoreDNS pods were CPU-throttled at a 100m limit. Pods use the default ndots:5, so every external lookup like api.taxjar.com first tried 4 cluster search domains, multiplying DNS queries 5x during the evening traffic peak.",
+      "what_worked": "Raised CoreDNS CPU limit to 500m and scaled to 4 replicas, set dnsConfig ndots:2 on checkout-web, and deployed NodeLocal DNSCache. Lookup errors stopped in 4 minutes.",
+      "what_failed": "Restarting checkout-web pods did nothing. Increasing the TaxClient HTTP timeout from 5s to 10s only made checkout slower.",
+      "resolver": "Daniel Okafor",
+      "ttr_minutes": 52
+    }
+  },
+  {
+    "key": "relearn",
+    "label": "3 · Next day: DNS again, other service",
+    "story": "Same root cause hits notification-worker. If you resolved scenario 2, the agent now recognises it and reuses that fix. That's the learning curve.",
+    "service": "notification-worker",
+    "title": "Emails failing: cannot resolve smtp.sendgrid.net",
+    "alert": "[FIRING] NotificationSendFailures severity=critical service=notification-worker failure_rate=22%",
+    "logs": "2026-12-16T19:31:02.551Z ERROR SmtpSender - send failed to=***@gmail.com\njava.net.UnknownHostException: smtp.sendgrid.net: Temporary failure in name resolution\n2026-12-16T19:31:07.880Z WARN  dial tcp: lookup smtp.sendgrid.net on 10.96.0.10:53: i/o timeout\nkube-system coredns pods: CPU throttling 38%"
+  },
+  {
+    "key": "kafka",
+    "label": "4 · Kafka lag on notifications",
+    "story": "Memory knows the history: poison message, then a DLQ that cut time to resolve from 96 to 12 minutes, and that adding consumers is useless.",
+    "service": "notification-worker",
+    "title": "Consumer lag 900k on notifications.v2",
+    "alert": "[FIRING] KafkaConsumerLagHigh severity=critical group=notif-email topic=notifications.v2 lag=912044",
+    "logs": "2026-12-15T21:10:33.002Z ERROR NotifConsumer - failed to process record partition=3 offset=88123901\norg.apache.kafka.common.errors.SerializationException: Error deserializing Avro message for id 5120\n2026-12-15T21:10:33.540Z WARN  notifications.v2.dlq producer: send failed: TopicAuthorizationException: Not authorized to access topics: [notifications.v2.dlq]\n2026-12-15T21:09:58Z audit: ACL change by terraform run #8812 on cluster kafka-prod"
+  }
+]

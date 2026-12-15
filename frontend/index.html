@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DejaVu · on-call memory</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">◐</span>
+    <div>
+      <h1>DejaVu</h1>
+      <p>The on-call agent that has seen this before</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="desk">Incident desk</button>
+    <button class="tab" data-tab="insights">Reliability insights</button>
+    <button class="tab" data-tab="bank">Memory bank</button>
+  </nav>
+  <div class="status" id="status">
+    <span class="pill" id="st-mem">memory …</span>
+    <span class="pill" id="st-count">— memories</span>
+    <span class="pill" id="st-llm">llm …</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============ DESK ============ -->
+  <section class="view active" id="view-desk">
+    <aside class="queue">
+      <h2>Incoming alerts</h2>
+      <div id="scenarios"></div>
+      <details class="custom">
+        <summary>+ Paste your own alert</summary>
+        <form id="custom-form">
+          <label>Service<input name="service" required placeholder="payments-api"></label>
+          <label>Title<input name="title" required placeholder="What's broken"></label>
+          <label>Alert<textarea name="alert" rows="2"></textarea></label>
+          <label>Logs<textarea name="logs" rows="5" class="mono"></textarea></label>
+          <button class="btn primary" type="submit">Open incident</button>
+        </form>
+      </details>
+      <div class="seedbox" id="seedbox" hidden>
+        <p>Memory bank is empty. Load 6 months of past postmortems (12 incidents) to give the agent history.</p>
+        <button class="btn" id="seed-btn">Load incident history</button>
+      </div>
+    </aside>
+
+    <div class="workspace" id="workspace">
+      <div class="empty">
+        <p class="big">Pick an alert on the left.</p>
+        <p>Run triage <b>with</b> and <b>without</b> memory and compare. Resolve it, commit the postmortem, and watch the next similar alert get handled better.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INSIGHTS ============ -->
+  <section class="view" id="view-insights">
+    <div class="insights">
+      <h2>Reliability review</h2>
+      <p class="muted">Hindsight <code>reflect</code> reasons over the whole incident memory, not only the top search hits.</p>
+      <form id="insight-form">
+        <textarea name="question" rows="3" placeholder="Leave empty for the weekly review, or ask e.g. 'Which fixes for payments-db keep failing?'"></textarea>
+        <div class="row">
+          <button class="btn primary" type="submit">Reflect on memory</button>
+          <button class="btn ghost" type="button" data-q="Which remediation steps have we tried that repeatedly did NOT work? Cite incidents.">What keeps failing?</button>
+          <button class="btn ghost" type="button" data-q="Brief a new on-call engineer joining the payments team: the 5 things they must know from our incident history.">New on-call briefing</button>
+        </div>
+      </form>
+      <article id="insight-out" class="md"></article>
+    </div>
+  </section>
+
+  <!-- ============ BANK ============ -->
+  <section class="view" id="view-bank">
+    <div class="bank">
+      <div>
+        <h2>Recent memories</h2>
+        <p class="muted">Facts Hindsight extracted and stored from postmortems and on-call feedback.</p>
+        <div id="mem-list"></div>
+      </div>
+      <div>
+        <h2>Incident history</h2>
+        <div id="hist-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<template id="tpl-brief">
+  <div class="brief">
+    <div class="brief-head">
+      <span class="tag mode"></span>
+      <span class="sev"></span>
+      <div class="conf"><span class="conf-bar"><i></i></span><b class="conf-num"></b><small>confidence</small></div>
+    </div>
+    <p class="summary"></p>
+    <div class="dv-block"><h4>Déjà vu: seen this before</h4><ul class="dv"></ul></div>
+    <h4>Likely root cause</h4><p class="rc"></p>
+    <h4>Do this</h4><ol class="steps"></ol>
+    <div class="avoid-block"><h4>Don't do this</h4><ul class="avoid"></ul></div>
+    <div class="meta"></div>
+  </div>
+</template>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
