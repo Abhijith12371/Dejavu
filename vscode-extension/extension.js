@@ -227,8 +227,16 @@ function stopTimers() {
   clearTimeout(commitDebounce);
 }
 
+let lastShownError = null;
 function notifyNewWarnings() {
   if (!repo) return;
+  // a repository that can't be read (e.g. private on GitHub) must say so, not just show "0 bugs"
+  if (repo.last_error && !repo.syncing && repo.last_error !== lastShownError) {
+    lastShownError = repo.last_error;
+    vscode.window.showWarningMessage(`DejaVu couldn't read ${repo.name}: ${repo.last_error}`);
+  } else if (!repo.last_error) {
+    lastShownError = null;
+  }
   const key = `dejavu.seenWarnings:${repo.id}`;
   const seen = new Set(ctx.workspaceState.get(key) || []);
   for (const c of repo.commits || []) {
@@ -419,6 +427,11 @@ class RepoTree {
     const fixes = commits.flatMap((c) => (c.fixes || []).map((f) => ({ f, c })));
     const out = [];
 
+    if (repo.last_error && !repo.syncing && !repo.commits_read) {
+      const e = item(`Can't read ${repo.name}`, repo.last_error, "error");
+      e.tooltip = repo.last_error;
+      out.push(e);
+    }
     const head = item(repo.name, repo.syncing ? `reading commits… ${repo.pending ? repo.pending + " to go" : ""}`
       : `${repo.commits_read} commits · ${repo.bugs_learned} bugs learned`, repo.syncing ? "sync~spin" : "repo");
     head.tooltip = `${repo.source}\nLast checked: ${repo.last_sync ? new Date(repo.last_sync).toLocaleString() : "never"}` +

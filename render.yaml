@@ -22,3 +22,6 @@ services:
         generateValue: true
       - key: DEJAVU_POLL_SECONDS
         value: "300"
+      # optional: a read-only GitHub token, so the server can read your private repositories
+      - key: DEJAVU_GITHUB_TOKEN
+        sync: false

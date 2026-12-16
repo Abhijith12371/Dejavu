@@ -11,6 +11,7 @@ DEJAVU_WEBHOOK_SECRET is set.
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -74,10 +75,29 @@ If not risky, return {"risky": false, "level": "low", "message": "", "related": 
 
 def _git(args: list[str], cwd: Path, timeout: int = 120) -> str:
     r = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=cwd, capture_output=True,
-                       text=True, encoding="utf-8", errors="replace", timeout=timeout)
+                       text=True, encoding="utf-8", errors="replace", timeout=timeout, env=_git_env())
     if r.returncode != 0:
-        raise RuntimeError((r.stderr or r.stdout).strip()[:500] or f"git {args[0]} failed")
+        msg = (r.stderr or r.stdout).strip()[:500] or f"git {args[0]} failed"
+        if re.search(r"Repository not found|could not read Username|Authentication failed|terminal prompts disabled|403", msg):
+            msg = ("GitHub refused access: the repository is private or doesn't exist. To read private repositories, "
+                   "set DEJAVU_GITHUB_TOKEN on the server to a read-only GitHub token that can see this repository."
+                   if not os.getenv("DEJAVU_GITHUB_TOKEN", "").strip() else
+                   "GitHub refused access with the server's DEJAVU_GITHUB_TOKEN: give that token read access "
+                   "(Contents: read-only) to this repository, or check that the link is right.")
+        raise RuntimeError(msg)
     return r.stdout
+
+
+def _git_env() -> dict:
+    """Never prompt for a password. With DEJAVU_GITHUB_TOKEN, send it to github.com only, through environment-only
+    git config: it is never written to disk, into a clone's config, or into a URL."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    token = os.getenv("DEJAVU_GITHUB_TOKEN", "").strip()
+    if token:
+        basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+        env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+                    "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}"})
+    return env
 
 
 def _slug(s: str) -> str:
