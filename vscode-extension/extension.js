@@ -5,10 +5,11 @@
 const path = require("path");
 const vscode = require("vscode");
 const { DejaVuClient } = require("./src/client");
-const { answerHtml, warningHtml } = require("./src/panels");
+const { answerHtml, warningHtml, bugHtml } = require("./src/panels");
+const { Coding } = require("./src/coding");
 
 const TOKEN_KEY = "dejavu.token";
-let ctx, client, tree, statusItem, output;
+let ctx, client, tree, statusItem, output, coding;
 let gitApi, gitRepo, headSub, lastHead;
 let repo = null;
 let offline = false;
@@ -26,6 +27,10 @@ function activate(context) {
   tree = new RepoTree();
   statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   context.subscriptions.push(output, statusItem, vscode.window.registerTreeDataProvider("dejavu.repo", tree));
+  coding = new Coding(context, {
+    client, cfg, log, showError, askAbout: (t) => askAbout(t),
+    getRepo: () => repo, getGitRepo: () => gitRepo,
+  });
 
   const cmd = (id, fn) => context.subscriptions.push(
     vscode.commands.registerCommand(id, (...a) => Promise.resolve().then(() => fn(...a)).catch(showError)));
@@ -39,6 +44,10 @@ function activate(context) {
   cmd("dejavu.setToken", setToken);
   cmd("dejavu.showWarning", showWarning);
   cmd("dejavu.openUrl", openUrl);
+  cmd("dejavu.checkChanges", () => coding.checkChanges(false));
+  cmd("dejavu.fixWarning", (uri, message) => coding.fixWarning(uri, message));
+  cmd("dejavu.fileBugs", (rel) => coding.pickFileBug(rel, showBug));
+  cmd("dejavu.suggestFix", suggestFixFromEditor);
 
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (e.affectsConfiguration("dejavu")) init().catch(showError);
@@ -147,6 +156,7 @@ async function attach(r) {
     });
   }
   render();
+  coding.refreshFileBugs(repo);
   startPolling();
   if (r.syncing) fastPoll();
   else notifyNewWarnings();
@@ -154,6 +164,7 @@ async function attach(r) {
 
 async function detach() {
   repo = null;
+  if (coding) coding.refreshFileBugs(null);
   await setContext("dejavu.connected", false);
   render();
 }
@@ -189,6 +200,7 @@ async function refresh() {
     return goOffline(e);
   }
   render();
+  coding.refreshFileBugs(repo);
   notifyNewWarnings();
 }
 
@@ -272,14 +284,28 @@ function promptForError() {
 }
 
 async function askAbout(text) {
+  const ed = vscode.window.activeTextEditor;
+  const fromFile = ed && coding.rel(ed.document.uri.fsPath);
   const service = (repo && repo.name) || (gitRepo && repoInfo().name) || vscode.workspace.name || "unknown";
   const res = await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: "DejaVu is checking its memory…" },
     () => client.ask(text, service));
-  showAnswer(res);
+  showAnswer(res, [fromFile, ...coding.filesIn(text)].filter(Boolean));
 }
 
-function showAnswer(res) {
+async function suggestFixFromEditor() {
+  const ed = vscode.window.activeTextEditor;
+  let problem = ed && !ed.selection.isEmpty ? ed.document.getText(ed.selection) : "";
+  if (!problem.trim()) {
+    problem = await vscode.window.showInputBox({ title: "DejaVu: suggest a fix", prompt: "What's wrong? Paste the error or describe the bug",
+      ignoreFocusOut: true });
+  }
+  if (!problem) return;
+  const paths = [ed && coding.rel(ed.document.uri.fsPath), ...coding.filesIn(problem)].filter(Boolean);
+  await coding.fix({ problem, related: [], paths });
+}
+
+function showAnswer(res, paths = []) {
   const inc = res.incident;
   const panel = vscode.window.createWebviewPanel("dejavu.answer", `DejaVu: ${inc.title.slice(0, 40)}`,
     vscode.ViewColumn.Beside, { enableScripts: true, localResourceRoots: [] });
@@ -287,6 +313,10 @@ function showAnswer(res) {
   panel.webview.onDidReceiveMessage(async (m) => {
     try {
       if (m.type === "open") return openUrl(m.url);
+      if (m.type === "fix") {
+        return await coding.fix({ problem: `${inc.title}\n${inc.alert || ""}\n${inc.logs || ""}`,
+          related: (res.brief.deja_vu || []).map((d) => d.incident_id), paths });
+      }
       if (m.type === "feedback") return await client.feedback(inc.id, String(m.step), !!m.worked);
       if (m.type === "resolve") {
         await client.resolve(inc.id, {
@@ -307,6 +337,20 @@ function showWarning(c) {
   const panel = vscode.window.createWebviewPanel("dejavu.warning", `DejaVu ⚠ ${c.short}`, vscode.ViewColumn.Active,
     { enableScripts: true, localResourceRoots: [] });
   panel.webview.html = warningHtml(c, repo ? repo.name : "", panel.webview.cspSource);
+  panel.webview.onDidReceiveMessage((m) => {
+    if (m.type === "open") return openUrl(m.url);
+    if (m.type === "fix") {
+      const paths = (c.paths || []).filter((p) => /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|rb|php|cs|c|cc|cpp|h|sql|toml|ya?ml|json|css|html|sh|vue|svelte)$/i.test(p)).slice(0, 6);
+      coding.fix({ problem: `${c.warning.message} ${c.warning.check || ""}`, related: (c.warning.related || []).map((r) => r.id), paths })
+        .catch(showError);
+    }
+  });
+}
+
+function showBug(b, rel) {
+  const panel = vscode.window.createWebviewPanel("dejavu.bug", `DejaVu: ${b.title.slice(0, 40)}`, vscode.ViewColumn.Beside,
+    { enableScripts: true, localResourceRoots: [] });
+  panel.webview.html = bugHtml(b, rel, panel.webview.cspSource);
   panel.webview.onDidReceiveMessage((m) => m.type === "open" && openUrl(m.url));
 }
 

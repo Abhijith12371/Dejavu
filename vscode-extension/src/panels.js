@@ -34,6 +34,14 @@ function page(title, body, cspSource) {
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-open]");
     if (a) { e.preventDefault(); vscode.postMessage({ type: "open", url: a.dataset.open }); return; }
+    if (e.target.closest("button[data-fix]")) {
+      const btn = e.target.closest("button[data-fix]");
+      vscode.postMessage({ type: "fix" });
+      btn.disabled = true;
+      btn.textContent = "Writing a fix… (see the preview when it's ready)";
+      setTimeout(() => { btn.disabled = false; btn.textContent = "Suggest a fix again"; }, 15000);
+      return;
+    }
     const b = e.target.closest("button[data-step]");
     if (b) {
       vscode.postMessage({ type: "feedback", step: b.dataset.step, worked: b.dataset.worked === "1" });
@@ -73,6 +81,7 @@ function answerHtml(res, cspSource) {
     <div class="muted mono">${esc(inc.id)}</div>
     <h1>${esc(inc.title)}</h1>
     <p>${esc(b.summary || "")}</p>
+    <p><button class="primary" data-fix="1">🛠 Suggest a fix for my code</button> <span class="muted">You see a preview first; nothing changes until you click Apply.</span></p>
     <h2>${dv ? "Déjà vu: seen this before" : "Not seen before"}</h2>
     ${dv || `<div class="box new">Nothing in memory has the same cause. The advice below is general. When you fix it, save the fix at the bottom so DejaVu knows it next time.</div>`}
     ${sus ? `<h2>Recent change that may have caused this</h2>${sus}` : ""}
@@ -99,9 +108,20 @@ function warningHtml(c, repoName, cspSource) {
     <div class="muted">${esc(repoName)} · commit <span class="mono">${esc(c.short)}</span> · ${esc(c.author)} · ${esc(String(c.date || "").slice(0, 10))}${link(c.url, "view commit ↗")}</div>
     <h1>⚠ ${esc(String(w.level || "").toUpperCase())} risk: ${esc(c.subject)}</h1>
     <div class="box warn">${esc(w.message)}</div>
+    <p><button class="primary" data-fix="1">🛠 Fix it like last time</button> <span class="muted">Preview first; nothing changes until you click Apply.</span></p>
     <h2>Looks like a bug you already fixed</h2>${rel}
     ${w.check ? `<h2>Check before release</h2><p>${esc(w.check)}</p>` : ""}
     <h2>What this commit does</h2><p>${esc(c.summary)}</p>`, cspSource);
 }
 
-module.exports = { answerHtml, warningHtml };
+function bugHtml(b, file, cspSource) {
+  return page("DejaVu: past bug", `
+    <div class="muted">past bug fixed in <span class="mono">${esc(file)}</span> · commit <span class="mono">${esc(b.commit)}</span> · ${esc(b.author)} · ${esc(String(b.date || "").slice(0, 10))}${link(b.url, "view fix ↗")}</div>
+    <h1>${esc(b.title)}</h1>
+    ${b.symptoms ? `<h2>What broke</h2><p>${esc(b.symptoms)}</p>` : ""}
+    ${b.root_cause ? `<h2>Why</h2><p>${esc(b.root_cause)}</p>` : ""}
+    ${b.what_worked ? `<h2>How it was fixed</h2><div class="box seen">${esc(b.what_worked)}</div>` : ""}
+    <p class="muted">Keep this in mind while you change this file. DejaVu also checks your changes when you save.</p>`, cspSource);
+}
+
+module.exports = { answerHtml, warningHtml, bugHtml };

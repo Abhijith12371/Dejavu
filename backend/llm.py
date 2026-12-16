@@ -33,12 +33,13 @@ class LLM:
     def available(self) -> bool:
         return bool(self.api_key)
 
-    def _post(self, model: str, messages: list[dict], json_mode: bool, temperature: float) -> str:
+    def _post(self, model: str, messages: list[dict], json_mode: bool, temperature: float,
+              max_tokens: int = 2500) -> str:
         body: dict[str, Any] = {"model": model, "messages": messages, "temperature": temperature,
-                                "max_tokens": 2500}
+                                "max_tokens": max_tokens}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        r = httpx.post(f"{self.base_url}/chat/completions", json=body, timeout=60,
+        r = httpx.post(f"{self.base_url}/chat/completions", json=body, timeout=150,
                        headers={"Authorization": f"Bearer {self.api_key}"})
         if r.status_code == 429:
             wait = float(r.headers.get("retry-after", "2"))
@@ -48,7 +49,8 @@ class LLM:
             raise LLMError(f"{r.status_code}: {r.text[:300]}")
         return r.json()["choices"][0]["message"]["content"] or ""
 
-    def chat(self, messages: list[dict], *, json_mode: bool = False, temperature: float = 0.2) -> str:
+    def chat(self, messages: list[dict], *, json_mode: bool = False, temperature: float = 0.2,
+             max_tokens: int = 2500) -> str:
         if not self.available:
             raise LLMError("no LLM API key configured")
         last: Exception | None = None
@@ -57,20 +59,20 @@ class LLM:
                 try:
                     # Some providers reject json_mode when the model emits malformed JSON;
                     # the second attempt drops json_mode and relies on extract_json.
-                    return self._post(model, messages, json_mode and attempt == 0, temperature)
+                    return self._post(model, messages, json_mode and attempt == 0, temperature, max_tokens)
                 except (LLMError, httpx.HTTPError, KeyError) as e:
                     last = e
                     log.warning("LLM %s attempt %d failed: %s", model, attempt + 1, e)
         raise LLMError(f"all models failed: {last}")
 
-    def chat_json(self, messages: list[dict], temperature: float = 0.2) -> dict:
-        raw = self.chat(messages, json_mode=True, temperature=temperature)
+    def chat_json(self, messages: list[dict], temperature: float = 0.2, max_tokens: int = 2500) -> dict:
+        raw = self.chat(messages, json_mode=True, temperature=temperature, max_tokens=max_tokens)
         try:
             return extract_json(raw)
         except ValueError:
             repair = messages + [{"role": "assistant", "content": raw},
                                  {"role": "user", "content": "That was not valid JSON. Reply with ONLY the JSON object."}]
-            return extract_json(self.chat(repair, json_mode=False, temperature=0))
+            return extract_json(self.chat(repair, json_mode=False, temperature=0, max_tokens=max_tokens))
 
 
 def extract_json(text: str) -> dict:

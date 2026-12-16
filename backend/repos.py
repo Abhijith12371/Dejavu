@@ -48,7 +48,8 @@ needs to remember. Return ONLY a JSON object:
     "error_signature": "exact error text or code if the commit states it, else empty string",
     "root_cause": "why it happened",
     "what_worked": "the fix",
-    "what_failed": "approaches that did not work, only if stated, else empty string"
+    "what_failed": "approaches that did not work, only if stated, else empty string",
+    "files": ["paths from the 'Files changed' list that this particular fix changed"]
   }]
 }
 List one entry in "fixes" per distinct bug this commit actually fixes (none for pure features, docs or
@@ -312,7 +313,8 @@ class RepoWatcher:
         for n, f in enumerate(fixes, 1):
             inc_id = f"{r['id']}-{sha7}" + (f"-{n}" if len(fixes) > 1 else "")
             inc = {
-                "id": inc_id, "repo": r["name"], "commit": sha7, "source_url": url,
+                "id": inc_id, "repo": r["name"], "repo_id": r["id"], "commit": sha7, "source_url": url,
+                "files": [p for p in (f.get("files") or []) if p in paths][:40],
                 "service": str(f.get("area") or (areas[0] if areas else r["name"]))[:80],
                 "severity": "SEV2", "title": str(f["title"])[:200],
                 "opened_at": c["date"], "resolved_at": c["date"], "ttr_minutes": None,
@@ -342,7 +344,7 @@ class RepoWatcher:
         log.info("learned %s %s: %s (%d fixes)", r["name"], sha7, kind, len(fix_ids))
         entry = {"sha": c["sha"], "short": sha7, "date": c["date"], "author": c["author"], "subject": c["subject"][:200],
                  "kind": kind, "summary": summary, "areas": areas, "risk": str(info.get("risk") or "")[:300],
-                 "files": len(paths), "fixes": fix_ids, "url": url}
+                 "files": len(paths), "paths": paths[:100], "fixes": fix_ids, "url": url}
         if check_risk:
             entry["warning"] = self._early_warning(r, msg, entry, {f["id"] for f in fix_ids})
         return entry
@@ -401,6 +403,57 @@ class RepoWatcher:
         return diff[:limit] + ("\n…(diff truncated)" if len(diff) > limit else "")
 
     # ---------- used by triage ----------
+    def repo_for(self, inc: dict) -> dict | None:
+        with self._lock:
+            repos = self.state["repos"]
+            if inc.get("repo_id") in repos:
+                return repos[inc["repo_id"]]
+            return next((r for r in repos.values() if r["name"] == inc.get("repo")
+                         or str(inc.get("id", "")).startswith(r["id"] + "-")), None)
+
+    def fix_patch(self, inc: dict, limit: int = 5000) -> str:
+        """The diff of the commit that fixed a learned bug, so a new fix can follow the same pattern."""
+        r = self.repo_for(inc)
+        if not r or not inc.get("commit"):
+            return ""
+        wd = Path(r["workdir"])
+        try:
+            files = [l.split("\t")[-1] for l in _git(["show", "--name-status", "--format=", inc["commit"]], wd).splitlines()
+                     if "\t" in l]
+        except Exception:
+            return ""
+        return self._patch_excerpt(wd, inc["commit"], files, limit=limit)
+
+    def file_bugs(self, repo_id: str) -> dict[str, list[dict]]:
+        """path -> past bugs whose fixing commit touched that file (for 'N past bugs in this file')."""
+        with self._lock:
+            r = self.state["repos"].get(repo_id)
+            if not r:
+                raise KeyError(repo_id)
+        missing = [c for c in r.get("commits", []) if c.get("fixes") and "paths" not in c]
+        for c in missing:  # commits learned by older versions did not store their file list
+            try:
+                c["paths"] = [l.split("\t")[-1] for l in _git(["show", "--name-status", "--format=", c["sha"]],
+                                                                Path(r["workdir"]), timeout=30).splitlines() if "\t" in l][:100]
+            except Exception:
+                c["paths"] = []
+        if missing:
+            self._save()
+        with self._lock:
+            out: dict[str, list[dict]] = {}
+            for c in r.get("commits", []):
+                for f in c.get("fixes", []):
+                    inc = self.state["learned"].get(f["id"], {})
+                    # the files this fix changed; a commit's whole file list only when it fixed one or two bugs
+                    where = inc.get("files") or (c.get("paths") if len(c.get("fixes", [])) <= 2 else [])
+                    for p in where or []:
+                        out.setdefault(p, []).append({
+                            "id": f["id"], "title": f["title"], "commit": c["short"], "date": c["date"],
+                            "author": c["author"], "url": c.get("url"),
+                            "symptoms": inc.get("symptoms", ""), "root_cause": inc.get("root_cause", ""),
+                            "what_worked": inc.get("what_worked", "")})
+            return out
+
     def recent_changes(self, n: int = 12) -> list[dict]:
         with self._lock:
             allc = [dict(c, repo=r["name"]) for r in self.state["repos"].values() for c in r.get("commits", [])]

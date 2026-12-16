@@ -78,6 +78,11 @@ class DejaVuClient {
   triage(id) { return this.req("POST", `/api/incidents/${encodeURIComponent(id)}/triage?memory_on=true`, undefined, 180000); }
   feedback(id, step, worked) { return this.req("POST", `/api/incidents/${encodeURIComponent(id)}/feedback`, { step, worked }); }
   resolve(id, data) { return this.req("POST", `/api/incidents/${encodeURIComponent(id)}/resolve`, data, 60000); }
+  fileBugs(id) { return this.req("GET", `/api/repos/${encodeURIComponent(id)}/file-bugs`, undefined, 60000); }
+  checkChanges(diff, files) { return this.req("POST", "/api/assist/check", { diff: diff.slice(0, 20000), files }, 120000); }
+  suggestFix(problem, files, related) {
+    return this.req("POST", "/api/assist/fix", { problem: String(problem).slice(0, 8000), files, related: related || [] }, 240000);
+  }
 
   /** Find this repository on the server without connecting it. */
   async findRepo({ folder, remote }) {

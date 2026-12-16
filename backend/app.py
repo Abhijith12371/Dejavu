@@ -22,6 +22,7 @@ from .agent import IncidentAgent, postmortem_text  # noqa: E402
 from .llm import LLM  # noqa: E402
 from .memory import build_memory  # noqa: E402
 from .repos import RepoWatcher  # noqa: E402
+from .assist import Assistant  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -34,6 +35,7 @@ memory = build_memory(ROOT)
 llm = LLM()
 agent = IncidentAgent(memory, llm, HISTORY)
 repos = RepoWatcher(ROOT, memory, llm, agent)
+assistant = Assistant(memory, llm, agent, repos)
 agent.counter_path = repos.state_path.with_name(repos.state_path.name.replace(".dejavu_repos.", ".dejavu_counter."))
 try:
     agent._next = max(agent._next, int(agent.counter_path.read_text(encoding="utf-8").strip()))
@@ -104,6 +106,22 @@ class Resolution(BaseModel):
 class RepoIn(BaseModel):
     source: str = Field(min_length=3, max_length=500)
     backfill: int = Field(default=30, ge=1, le=200)
+
+
+class ChangeCheck(BaseModel):
+    diff: str = Field(min_length=1, max_length=20000)
+    files: list[str] = Field(default_factory=list, max_length=50)
+
+
+class FileIn(BaseModel):
+    path: str = Field(min_length=1, max_length=400)
+    content: str = Field(max_length=200000)
+
+
+class FixRequest(BaseModel):
+    problem: str = Field(min_length=3, max_length=8000)
+    files: list[FileIn] = Field(min_length=1, max_length=6)
+    related: list[str] = Field(default_factory=list, max_length=10)
 
 
 class Question(BaseModel):
@@ -237,6 +255,33 @@ def disconnect_repo(repo_id: str):
     except KeyError:
         raise HTTPException(404, "unknown repository")
     return {"ok": True}
+
+
+@app.get("/api/repos/{repo_id}/file-bugs")
+def file_bugs(repo_id: str):
+    try:
+        return repos.file_bugs(repo_id)
+    except KeyError:
+        raise HTTPException(404, "unknown repository")
+
+
+# ---------- help while coding (VS Code extension) ----------
+@app.post("/api/assist/check")
+def check_changes(body: ChangeCheck):
+    try:
+        return assistant.check_changes(body.diff, body.files)
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
+
+
+@app.post("/api/assist/fix")
+def suggest_fix(body: FixRequest):
+    try:
+        return assistant.suggest_fix(body.problem, [f.model_dump() for f in body.files], body.related)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
 
 
 @app.post("/api/webhooks/github")

@@ -77,6 +77,12 @@ Tested: a commit that switched the Electron main process back to ES modules got 
 
 `vscode-extension/` puts DejaVu inside the editor. It connects the open git repository (after asking), shows the bugs learned and early warnings in a sidebar, and pops up a warning when your new commit looks like an old bug. To ask about an error, right-click a selection in the editor or the terminal and choose **Ask About This Error**. Fixes you save from the answer panel go back into memory.
 
+While you code, it also:
+- checks uncommitted changes on save (`POST /api/assist/check`) and underlines lines that repeat a past bug
+- suggests a fix based on the diff of the commit that fixed it before (`POST /api/assist/fix`), shown as a preview and applied only when you click Apply
+- notes "N past bugs fixed in this file" at the top of files (`GET /api/repos/{id}/file-bugs`)
+- offers to explain a failed terminal command
+
 The extension contains no keys, paths or project data. It only needs the address of a DejaVu server (`dejavu.serverUrl`). To share one server with others, start it with `DEJAVU_API_TOKEN=<secret>`; every API call must then carry that token, which users enter with **DejaVu: Set Access Token**.
 
 ```bash

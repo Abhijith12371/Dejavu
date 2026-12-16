@@ -1,16 +1,34 @@
 {
   "name": "dejavu-oncall",
   "displayName": "DejaVu: Your Project's Bug Memory",
-  "description": "Remembers every bug your team fixed. Warns when a new commit looks like an old bug, and answers 'what broke?' with what worked last time.",
-  "version": "0.1.1",
+  "description": "Remembers every bug your team fixed. Checks your changes as you code, suggests fixes based on how bugs were fixed before, and explains failed commands.",
+  "version": "0.2.0",
   "publisher": "NagulaVSSAbhijith",
   "icon": "media/icon.png",
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Debuggers", "SCM Providers", "Other"],
-  "keywords": ["bugs", "incident", "memory", "git", "postmortem", "ai"],
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": [
+    "Debuggers",
+    "SCM Providers",
+    "Other"
+  ],
+  "keywords": [
+    "bugs",
+    "incident",
+    "memory",
+    "git",
+    "postmortem",
+    "ai"
+  ],
   "main": "./extension.js",
-  "extensionDependencies": ["vscode.git"],
-  "activationEvents": ["workspaceContains:.git", "onStartupFinished"],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "activationEvents": [
+    "workspaceContains:.git",
+    "onStartupFinished"
+  ],
   "contributes": {
     "configuration": {
       "title": "DejaVu",
@@ -22,7 +40,11 @@
         },
         "dejavu.autoConnect": {
           "type": "string",
-          "enum": ["ask", "always", "never"],
+          "enum": [
+            "ask",
+            "always",
+            "never"
+          ],
           "enumDescriptions": [
             "Ask once per repository before sending its history to the DejaVu server",
             "Connect every git repository you open",
@@ -43,49 +65,198 @@
           "default": 60,
           "minimum": 15,
           "description": "How often to check the server for new warnings and learned bugs."
+        },
+        "dejavu.checkChangesOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "When you save, check your uncommitted changes against past bugs and underline lines that repeat one (at most every 30 seconds)."
+        },
+        "dejavu.showPastBugsInFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a note at the top of files where bugs were fixed before."
+        },
+        "dejavu.offerHelpOnFailedCommand": {
+          "type": "boolean",
+          "default": true,
+          "description": "When a terminal command fails, offer to ask DejaVu what went wrong (needs terminal shell integration)."
         }
       }
     },
     "commands": [
-      { "command": "dejavu.ask", "title": "Ask About This Error", "category": "DejaVu", "icon": "$(question)" },
-      { "command": "dejavu.askTerminal", "title": "Ask About Terminal Selection", "category": "DejaVu" },
-      { "command": "dejavu.connect", "title": "Connect This Repository", "category": "DejaVu" },
-      { "command": "dejavu.disconnect", "title": "Disconnect This Repository", "category": "DejaVu" },
-      { "command": "dejavu.checkNow", "title": "Check for New Commits", "category": "DejaVu", "icon": "$(sync)" },
-      { "command": "dejavu.refresh", "title": "Refresh", "category": "DejaVu", "icon": "$(refresh)" },
-      { "command": "dejavu.openWeb", "title": "Open Web App", "category": "DejaVu", "icon": "$(link-external)" },
-      { "command": "dejavu.setToken", "title": "Set Access Token", "category": "DejaVu" },
-      { "command": "dejavu.showWarning", "title": "Show Warning", "category": "DejaVu" },
-      { "command": "dejavu.openUrl", "title": "Open Link", "category": "DejaVu" }
+      {
+        "command": "dejavu.ask",
+        "title": "Ask About This Error",
+        "category": "DejaVu",
+        "icon": "$(question)"
+      },
+      {
+        "command": "dejavu.askTerminal",
+        "title": "Ask About Terminal Selection",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.connect",
+        "title": "Connect This Repository",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.disconnect",
+        "title": "Disconnect This Repository",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.checkNow",
+        "title": "Check for New Commits",
+        "category": "DejaVu",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "dejavu.refresh",
+        "title": "Refresh",
+        "category": "DejaVu",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "dejavu.openWeb",
+        "title": "Open Web App",
+        "category": "DejaVu",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "dejavu.setToken",
+        "title": "Set Access Token",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.showWarning",
+        "title": "Show Warning",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.openUrl",
+        "title": "Open Link",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.checkChanges",
+        "title": "Check My Changes Against Past Bugs",
+        "category": "DejaVu",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "dejavu.suggestFix",
+        "title": "Suggest a Fix",
+        "category": "DejaVu",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "dejavu.fixWarning",
+        "title": "Fix It Like Last Time",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.fileBugs",
+        "title": "Past Bugs in This File",
+        "category": "DejaVu"
+      }
     ],
     "menus": {
       "editor/context": [
-        { "command": "dejavu.ask", "when": "editorHasSelection", "group": "navigation@90" }
+        {
+          "command": "dejavu.ask",
+          "when": "editorHasSelection",
+          "group": "navigation@90"
+        },
+        {
+          "command": "dejavu.suggestFix",
+          "when": "editorHasSelection",
+          "group": "navigation@91"
+        }
       ],
       "terminal/context": [
-        { "command": "dejavu.askTerminal", "group": "navigation@90" }
+        {
+          "command": "dejavu.askTerminal",
+          "group": "navigation@90"
+        }
       ],
       "view/title": [
-        { "command": "dejavu.ask", "when": "view == dejavu.repo", "group": "navigation@1" },
-        { "command": "dejavu.checkNow", "when": "view == dejavu.repo && dejavu.connected", "group": "navigation@2" },
-        { "command": "dejavu.openWeb", "when": "view == dejavu.repo", "group": "navigation@3" },
-        { "command": "dejavu.disconnect", "when": "view == dejavu.repo && dejavu.connected", "group": "more@1" },
-        { "command": "dejavu.setToken", "when": "view == dejavu.repo", "group": "more@2" }
+        {
+          "command": "dejavu.ask",
+          "when": "view == dejavu.repo",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dejavu.checkChanges",
+          "when": "view == dejavu.repo && dejavu.connected",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dejavu.checkNow",
+          "when": "view == dejavu.repo && dejavu.connected",
+          "group": "navigation@2"
+        },
+        {
+          "command": "dejavu.openWeb",
+          "when": "view == dejavu.repo",
+          "group": "navigation@3"
+        },
+        {
+          "command": "dejavu.disconnect",
+          "when": "view == dejavu.repo && dejavu.connected",
+          "group": "more@1"
+        },
+        {
+          "command": "dejavu.setToken",
+          "when": "view == dejavu.repo",
+          "group": "more@2"
+        }
       ],
       "commandPalette": [
-        { "command": "dejavu.showWarning", "when": "false" },
-        { "command": "dejavu.openUrl", "when": "false" },
-        { "command": "dejavu.refresh", "when": "false" }
+        {
+          "command": "dejavu.showWarning",
+          "when": "false"
+        },
+        {
+          "command": "dejavu.openUrl",
+          "when": "false"
+        },
+        {
+          "command": "dejavu.refresh",
+          "when": "false"
+        },
+        {
+          "command": "dejavu.fixWarning",
+          "when": "false"
+        },
+        {
+          "command": "dejavu.fileBugs",
+          "when": "false"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "dejavu.checkChanges",
+          "when": "scmProvider == git",
+          "group": "navigation@9"
+        }
       ]
     },
     "viewsContainers": {
       "activitybar": [
-        { "id": "dejavu", "title": "DejaVu", "icon": "media/dejavu.svg" }
+        {
+          "id": "dejavu",
+          "title": "DejaVu",
+          "icon": "media/dejavu.svg"
+        }
       ]
     },
     "views": {
       "dejavu": [
-        { "id": "dejavu.repo", "name": "Project memory" }
+        {
+          "id": "dejavu.repo",
+          "name": "Project memory"
+        }
       ]
     },
     "viewsWelcome": [
