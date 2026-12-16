@@ -73,20 +73,55 @@ class Coding {
 
   // ---------- 1. check changes on save ----------
   onSave(doc) {
-    if (this.cfg().get("checkChangesOnSave") === false || !this.getRepo() || !this.rel(doc.uri.fsPath)) return;
+    const rel = this.rel(doc.uri.fsPath);
+    if (this.cfg().get("checkChangesOnSave") === false || !this.getRepo() || !rel || !SOURCE_RE.test(rel)) return;
+    this.pendingFiles = this.pendingFiles || new Set();
+    this.pendingFiles.add(rel);
     clearTimeout(this.checkTimer);
-    const wait = Math.max(3000, 30000 - (Date.now() - this.lastCheckAt));
-    this.checkTimer = setTimeout(() => this.checkChanges(true).catch((e) => this.log(`check failed: ${e.message}`)), wait);
+    const wait = Math.max(2500, 20000 - (Date.now() - this.lastCheckAt));
+    this.checkTimer = setTimeout(() => {
+      const files = [...this.pendingFiles];
+      this.pendingFiles.clear();
+      this.checkChanges(true, files).catch((e) => {
+        this.log(`check failed: ${e.message}`);
+        vscode.window.setStatusBarMessage(`$(warning) DejaVu couldn't check your change: ${e.message}`, 8000);
+      });
+    }, wait);
   }
 
-  async checkChanges(quiet = false) {
+  /** The diff to check: the given files first (what was just saved), each capped so one big file can't crowd out the rest. */
+  async buildDiff(onlyFiles) {
+    let files = onlyFiles;
+    if (!files || !files.length) {
+      const changed = (await this.git(["diff", "HEAD", "--name-only"])).split(/\r?\n/).filter((f) => f && SOURCE_RE.test(f)
+        && !/(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$/.test(f));
+      const fs = require("fs");
+      const mtime = (f) => { try { return fs.statSync(path.join(this.root(), f)).mtimeMs; } catch { return 0; } };
+      const ed = vscode.window.activeTextEditor;
+      const active = ed && this.rel(ed.document.uri.fsPath);
+      files = changed.sort((a, b) => (b === active) - (a === active) || mtime(b) - mtime(a));
+    }
+    let diff = "";
+    const used = [];
+    for (const f of files) {
+      if (diff.length >= 18000) break;
+      let d = "";
+      try { d = await this.git(["diff", "HEAD", "--no-color", "--unified=2", "--", f]); } catch { continue; }
+      if (!d.trim()) continue;
+      diff += (d.length > 7000 ? d.slice(0, 7000) + "\n…(diff of this file truncated)\n" : d);
+      used.push(f);
+    }
+    return { diff: diff.slice(0, 20000), files: used };
+  }
+
+  async checkChanges(quiet = false, onlyFiles = null) {
     if (!this.getRepo()) {
       if (!quiet) vscode.window.showInformationMessage("Connect this repository to DejaVu first.");
       return;
     }
-    const diff = await this.git(["diff", "HEAD", "--no-color", "--unified=2"]);
+    const { diff, files } = await this.buildDiff(onlyFiles);
     if (!diff.trim()) {
-      this.diagnostics.clear();
+      for (const f of onlyFiles || []) this.diagnostics.delete(vscode.Uri.file(path.join(this.root(), f)));
       if (!quiet) vscode.window.showInformationMessage("DejaVu: no uncommitted changes to check.");
       return;
     }
@@ -94,20 +129,27 @@ class Coding {
     if (quiet && hash === this.lastDiffHash) return;
     this.lastDiffHash = hash;
     this.lastCheckAt = Date.now();
-    const files = [...diff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1]);
+    const label = files.length === 1 ? path.basename(files[0]) : `${files.length} changed files`;
     const run = () => this.client.checkChanges(diff, files);
-    const res = quiet ? await run() : await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "DejaVu is checking your changes against past bugs…" }, run);
+    let res;
+    if (quiet) {
+      const busy = vscode.window.setStatusBarMessage(`$(sync~spin) DejaVu is checking ${label} against past bugs…`);
+      try { res = await run(); } finally { busy.dispose(); }
+    } else {
+      res = await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: `DejaVu is checking ${label} against past bugs…` }, run);
+    }
     await this.showCheck(res, files);
     if (!res.risky) {
-      vscode.window.setStatusBarMessage(`$(pass) DejaVu: changes checked against ${res.checked_against || 0} past bugs, nothing repeated`, 6000);
-      if (!quiet) vscode.window.showInformationMessage(`DejaVu: your changes don't repeat any of the ${res.checked_against || 0} similar past bugs.`);
+      vscode.window.setStatusBarMessage(`$(pass) DejaVu checked ${label}: it doesn't repeat any of ${res.checked_against || 0} similar past bugs`, 8000);
+      if (!quiet) vscode.window.showInformationMessage(`DejaVu checked ${label}: it doesn't repeat any of the ${res.checked_against || 0} similar past bugs.`);
     }
   }
 
   async showCheck(res, files) {
-    this.diagnostics.clear();
-    this.warnings.clear();
+    // replace only the warnings for the files just checked
+    for (const f of files) this.diagnostics.delete(vscode.Uri.file(path.join(this.root(), f)));
+    for (const k of [...this.warnings.keys()]) if (files.some((f) => k.includes(f.split("/").pop()))) this.warnings.delete(k);
     if (!res.risky) return;
     const rel = res.related.map((r) => `${r.id}: ${r.title}`).join("; ");
     const message = `DejaVu (${res.level} risk): ${res.message} Looks like ${rel}.` + (res.check ? ` Check: ${res.check}` : "");

@@ -53,7 +53,7 @@ const vscode = {
   env: { clipboard: { readText: async () => "", writeText: async () => {} }, openExternal: async () => true },
   extensions: { getExtension: () => ({ isActive: true, exports: { getAPI: () => gitApi } }) },
   languages: {
-    createDiagnosticCollection: () => ({ clear: () => shown.diagnostics.clear(), set: (u, d) => shown.diagnostics.set(u.toString(), d), dispose() {} }),
+    createDiagnosticCollection: () => ({ clear: () => shown.diagnostics.clear(), set: (u, d) => shown.diagnostics.set(u.toString(), d), delete: (u) => shown.diagnostics.delete(u.toString()), dispose() {} }),
     registerCodeActionsProvider: (sel, p) => { providers.actions = p; return { dispose() {} }; },
     registerCodeLensProvider: (sel, p) => { providers.lenses = p; return { dispose() {} }; },
   },
@@ -82,7 +82,7 @@ const vscode = {
     showErrorMessage: async (m) => { shown.error.push(m); },
     showInputBox: async () => undefined,
     showQuickPick: async (items) => items[0],
-    setStatusBarMessage: () => {},
+    setStatusBarMessage: () => ({ dispose() {} }),
     withProgress: (o, fn) => fn(),
     onDidStartTerminalShellExecution: termStart.event,
     onDidEndTerminalShellExecution: termEnd.event,

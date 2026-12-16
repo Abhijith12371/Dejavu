@@ -18,3 +18,8 @@
 ## 0.2.1
 
 - Uses the hosted server https://dejavu.abhijith71.dev by default, so Open Web App opens the online app
+
+## 0.2.2
+
+- On save, checks the file you just saved first (big unrelated changes no longer hide it)
+- Shows "DejaVu is checking..." and the result in the status bar
