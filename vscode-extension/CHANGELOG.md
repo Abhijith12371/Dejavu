@@ -14,3 +14,7 @@
 - Suggest a Fix: writes a fix based on how the bug was fixed before, shows a side-by-side preview, applies only when you click Apply
 - "N past bugs fixed in this file" note at the top of files
 - Offers to explain a failed terminal command
+
+## 0.2.1
+
+- Uses the hosted server https://dejavu.abhijith71.dev by default, so Open Web App opens the online app

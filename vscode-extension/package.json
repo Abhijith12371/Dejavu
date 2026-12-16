@@ -2,7 +2,7 @@
   "name": "dejavu-oncall",
   "displayName": "DejaVu: Your Project's Bug Memory",
   "description": "Remembers every bug your team fixed. Checks your changes as you code, suggests fixes based on how bugs were fixed before, and explains failed commands.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "NagulaVSSAbhijith",
   "icon": "media/icon.png",
   "engines": {
@@ -35,8 +35,8 @@
       "properties": {
         "dejavu.serverUrl": {
           "type": "string",
-          "default": "http://localhost:8000",
-          "markdownDescription": "Address of your DejaVu server. Run it yourself (see the README), or use one your team hosts."
+          "default": "https://dejavu.abhijith71.dev",
+          "markdownDescription": "Address of your DejaVu server. The default is the hosted DejaVu server (needs an access token: run **DejaVu: Set Access Token**). To run your own, start it with `uvicorn backend.app:app --port 8000` and set this to `http://localhost:8000`."
         },
         "dejavu.autoConnect": {
           "type": "string",
@@ -272,7 +272,7 @@
       },
       {
         "view": "dejavu.repo",
-        "contents": "Can't reach the DejaVu server.\n[Open DejaVu settings](command:workbench.action.openSettings?%22dejavu%22)\n[Try again](command:dejavu.refresh)\nStart it with: uvicorn backend.app:app --port 8000",
+        "contents": "Can't reach the DejaVu server.\n[Open DejaVu settings](command:workbench.action.openSettings?%22dejavu%22)\n[Set access token](command:dejavu.setToken)\n[Try again](command:dejavu.refresh)",
         "when": "dejavu.offline"
       }
     ]

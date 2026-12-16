@@ -23,7 +23,7 @@ Everything appears in the **DejaVu** sidebar: early warnings, bugs learned and r
 The extension talks to a **DejaVu server**, which holds the memory (Hindsight) and the AI model. Your API keys stay on the server and never go in the extension.
 
 1. Run a DejaVu server, either your own (see the project README: `uvicorn backend.app:app --port 8000`) or one your team hosts.
-2. In VS Code settings, set **DejaVu: Server Url** if it isn't `http://localhost:8000`.
+2. The extension uses the hosted server `https://dejavu.abhijith71.dev` by default. To use your own, set **DejaVu: Server Url** in VS Code settings.
 3. If the server sets `DEJAVU_API_TOKEN`, run **DejaVu: Set Access Token**. The token is kept in VS Code's secret storage.
 4. Open a git repository. DejaVu asks once before connecting it.
 
@@ -33,7 +33,7 @@ A server on your own computer can read any local folder. A server on another mac
 
 | Setting | Default | What it does |
 |---|---|---|
-| `dejavu.serverUrl` | `http://localhost:8000` | Address of your DejaVu server |
+| `dejavu.serverUrl` | `https://dejavu.abhijith71.dev` | Address of your DejaVu server (use `http://localhost:8000` for your own) |
 | `dejavu.autoConnect` | `ask` | `ask` once per repo, connect `always`, or `never` (connect manually) |
 | `dejavu.commitsToRead` | `30` | Past commits to read when a repo is first connected |
 | `dejavu.pollSeconds` | `60` | How often to check for new warnings |
