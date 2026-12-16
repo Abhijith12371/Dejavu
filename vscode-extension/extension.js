@@ -133,10 +133,12 @@ async function attach(r) {
     await ctx.workspaceState.update(seenKey, (r.commits || []).filter((c) => c.warning).map((c) => c.sha));
   }
   headSub && headSub.dispose();
-  lastHead = gitRepo && gitRepo.state.HEAD && gitRepo.state.HEAD.commit;
+  // a new commit (local server reads it now) or a push (an online server reads it from GitHub)
+  const headKey = () => { const h = gitRepo && gitRepo.state.HEAD; return h && h.commit ? `${h.commit}:${h.ahead ?? ""}` : null; };
+  lastHead = headKey();
   if (gitRepo) {
     headSub = gitRepo.state.onDidChange(() => {
-      const h = gitRepo.state.HEAD && gitRepo.state.HEAD.commit;
+      const h = headKey();
       if (h && h !== lastHead) {
         lastHead = h;
         clearTimeout(commitDebounce);
