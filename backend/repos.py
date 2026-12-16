@@ -82,8 +82,9 @@ def _git(args: list[str], cwd: Path, timeout: int = 120, token: str | None = Non
             msg = ("GitHub refused access: the repository is private or doesn't exist. To let DejaVu read a private "
                    "repository, give it a GitHub token that can read it (in VS Code: run \"DejaVu: Set Up\")."
                    if not token else
-                   "GitHub refused access with your GitHub token: make sure it can read this repository "
-                   "(Contents: read-only), or check that the link is right.")
+                   "GitHub refused access with your GitHub sign-in: it can't read this repository. In VS Code run "
+                   "\"DejaVu: Set Up\" and choose \"including private repositories\", or paste a token that can read it "
+                   "(Contents: read-only).")
         raise RuntimeError(msg)
     return r.stdout
 

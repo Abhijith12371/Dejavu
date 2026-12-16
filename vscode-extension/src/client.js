@@ -33,6 +33,11 @@ function samePath(a, b) {
   return process.platform === "win32" || process.platform === "darwin" ? x.toLowerCase() === y.toLowerCase() : x === y;
 }
 
+/** Your own GitHub sign-in (and AI key) win over the server's access token, which opens the server's workspace instead. */
+function pickAuth({ token, github, ai }) {
+  return github ? { github, ai } : { token };
+}
+
 class DejaVuClient {
   /**
    * @param {() => string} getUrl
@@ -145,4 +150,4 @@ class DejaVuClient {
   }
 }
 
-module.exports = { DejaVuClient, DejaVuError, isLocalServer, githubUrl, samePath };
+module.exports = { DejaVuClient, pickAuth, DejaVuError, isLocalServer, githubUrl, samePath };

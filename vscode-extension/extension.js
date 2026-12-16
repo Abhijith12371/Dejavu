@@ -4,7 +4,7 @@
 "use strict";
 const path = require("path");
 const vscode = require("vscode");
-const { DejaVuClient } = require("./src/client");
+const { DejaVuClient, pickAuth } = require("./src/client");
 const { answerHtml, warningHtml, bugHtml } = require("./src/panels");
 const { Coding } = require("./src/coding");
 
@@ -309,7 +309,7 @@ async function githubToken() {
 
 async function getAuth() {
   const [token, github, key] = await Promise.all([ctx.secrets.get(TOKEN_KEY), githubToken(), ctx.secrets.get(AI_KEY)]);
-  return { token, github, ai: key ? { key, baseUrl: cfg().get("ai.baseUrl"), model: cfg().get("ai.model") } : undefined };
+  return pickAuth({ token, github, ai: key ? { key, baseUrl: cfg().get("ai.baseUrl"), model: cfg().get("ai.model") } : undefined });
 }
 
 function needsSetup(e) {
@@ -379,6 +379,7 @@ async function setup() {
   await cfg().update("ai.baseUrl", baseUrl.trim(), vscode.ConfigurationTarget.Global);
   await cfg().update("ai.model", model.trim(), vscode.ConfigurationTarget.Global);
   setupOffered = false;
+  repo = null;
   await init();
   if (server.workspace === "personal") {
     vscode.window.showInformationMessage(`DejaVu is set up for ${server.user}. Your keys stay in VS Code's secret storage and are sent only to ` +

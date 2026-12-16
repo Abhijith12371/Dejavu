@@ -35,3 +35,8 @@
 - Private repositories work with your own GitHub sign-in or token
 - Keys stay in VS Code's secret storage and are only sent over https
 - Answers say clearly when the AI key is missing or wrong
+
+## 0.3.1
+
+- After **DejaVu: Set Up**, your own GitHub sign-in and AI key are used even if a server access token is also saved
+- Clearer message when your GitHub sign-in cannot read a private repository
