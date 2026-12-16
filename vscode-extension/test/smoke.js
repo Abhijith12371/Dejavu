@@ -18,6 +18,8 @@ const shown = { info: [], warn: [], error: [], panels: [], diffs: [], diagnostic
 const providers = {};
 const answers = []; // [regex, button] the fake user clicks
 let tokenStore = TOKEN;
+// personal mode: DEJAVU_TEST_GH / DEJAVU_TEST_AI_KEY act as the user's own GitHub token and AI key
+const secretStore = process.env.DEJAVU_TEST_GH ? { "dejavu.githubToken": process.env.DEJAVU_TEST_GH, "dejavu.aiKey": process.env.DEJAVU_TEST_AI_KEY } : {};
 const headEm = new EventEmitter();
 const termStart = new EventEmitter();
 const termEnd = new EventEmitter();
@@ -50,6 +52,8 @@ const vscode = {
   StatusBarAlignment: { Left: 1 }, ProgressLocation: { Notification: 15 }, ViewColumn: { Beside: -2, Active: -1 },
   TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
   Uri: { parse: (u) => ({ toString: () => u }), file: uriFile, from: (o) => ({ ...o, toString: () => `${o.scheme}:${o.path}` }) },
+  authentication: { onDidChangeSessions: () => ({ dispose() {} }), getSession: async () => undefined },
+  ConfigurationTarget: { Global: 1 },
   env: { clipboard: { readText: async () => "", writeText: async () => {} }, openExternal: async () => true },
   extensions: { getExtension: () => ({ isActive: true, exports: { getAPI: () => gitApi } }) },
   languages: {
@@ -112,7 +116,8 @@ const toEsm = () => fs.writeFileSync(vite, fs.readFileSync(vite, "utf8").replace
 
 (async () => {
   const ext = require(path.join(__dirname, "..", "extension.js"));
-  const ctx = { subscriptions: [], workspaceState: memento(), secrets: { get: async () => tokenStore, store: async (k, v) => (tokenStore = v), delete: async () => (tokenStore = undefined) } };
+  const ctx = { subscriptions: [], workspaceState: memento(), globalState: memento(), secrets: { get: async (k) => (k === "dejavu.token" ? tokenStore : secretStore[k]), store: async (k, v) => (k === "dejavu.token" ? (tokenStore = v) : (secretStore[k] = v)), delete: async (k) => (k === "dejavu.token" ? (tokenStore = undefined) : delete secretStore[k]) } };
+  if (process.env.DEJAVU_TEST_GH) await ctx.globalState.update("dejavu.githubMode", "token");
   const api = ext.activate(ctx);
 
   // 1. asks for consent, connects, reads history

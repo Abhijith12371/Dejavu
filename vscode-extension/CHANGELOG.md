@@ -27,3 +27,11 @@
 ## 0.2.3
 
 - If the server cannot read your repository (for example, it is private on GitHub), the sidebar and a popup say why instead of showing 0 bugs
+
+## 0.3.0
+
+- Bring your own keys: **DejaVu: Set Up** signs you in with GitHub (or takes a read-only GitHub token) and takes your own AI key (DeepSeek, OpenAI, Groq, OpenRouter or any OpenAI-compatible API)
+- Your own workspace on the server: your repositories and learned bugs are separate from everyone else's
+- Private repositories work with your own GitHub sign-in or token
+- Keys stay in VS Code's secret storage and are only sent over https
+- Answers say clearly when the AI key is missing or wrong

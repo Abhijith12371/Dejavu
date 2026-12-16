@@ -8,7 +8,20 @@ const { DejaVuClient } = require("./src/client");
 const { answerHtml, warningHtml, bugHtml } = require("./src/panels");
 const { Coding } = require("./src/coding");
 
-const TOKEN_KEY = "dejavu.token";
+const TOKEN_KEY = "dejavu.token";      // the DejaVu server's access token (only for its owner and people they trust)
+const GH_KEY = "dejavu.githubToken";   // the user's own pasted GitHub token
+const AI_KEY = "dejavu.aiKey";         // the user's own AI key
+const GH_SCOPES = { public: ["read:user"], private: ["repo", "read:user"] };
+const AI_PRESETS = [
+  { label: "DeepSeek", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", keyUrl: "https://platform.deepseek.com/api_keys" },
+  { label: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini", keyUrl: "https://platform.openai.com/api-keys" },
+  { label: "Groq", baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", keyUrl: "https://console.groq.com/keys" },
+  { label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "deepseek/deepseek-chat", keyUrl: "https://openrouter.ai/keys" },
+];
+let ghCache = null;
+let server = {};            // what /api/status said (personal workspace or the server's own)
+let setupOffered = false;
+let lastAutoSync = 0;
 let ctx, client, tree, statusItem, output, coding;
 let gitApi, gitRepo, headSub, lastHead;
 let repo = null;
@@ -23,7 +36,8 @@ const log = (m) => output && output.appendLine(`[${new Date().toLocaleTimeString
 function activate(context) {
   ctx = context;
   output = vscode.window.createOutputChannel("DejaVu");
-  client = new DejaVuClient(() => cfg().get("serverUrl"), () => context.secrets.get(TOKEN_KEY));
+  client = new DejaVuClient(() => cfg().get("serverUrl"), getAuth);
+  context.subscriptions.push(vscode.authentication.onDidChangeSessions((e) => { if (e.provider.id === "github") ghCache = null; }));
   tree = new RepoTree();
   statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   context.subscriptions.push(output, statusItem, vscode.window.registerTreeDataProvider("dejavu.repo", tree));
@@ -40,8 +54,11 @@ function activate(context) {
   cmd("dejavu.refresh", () => init());
   cmd("dejavu.ask", askFromEditor);
   cmd("dejavu.askTerminal", askFromTerminal);
-  cmd("dejavu.openWeb", () => openUrl(client.base + "/app"));
+  // the web app uses the server's own workspace; people using their own keys get the homepage
+  cmd("dejavu.openWeb", () => openUrl(client.base + (server.workspace === "personal" ? "/" : "/app")));
   cmd("dejavu.setToken", setToken);
+  cmd("dejavu.setup", setup);
+  cmd("dejavu.signOut", signOut);
   cmd("dejavu.showWarning", showWarning);
   cmd("dejavu.openUrl", openUrl);
   cmd("dejavu.checkChanges", () => coding.checkChanges(false));
@@ -95,10 +112,13 @@ async function init() {
   let found;
   try {
     found = await client.findRepo(repoInfo());
+    server = await client.status().catch(() => ({}));
   } catch (e) {
+    if (e.status === 401 || e.status === 400 || e.status === 503) return needsSetup(e);
     return goOffline(e);
   }
   setOnline();
+  if (server.workspace === "personal" && !server.ai_key) offerSetup("DejaVu needs your own AI key to read commits and answer questions.");
   if (found) return attach(found);
   await detach();
   const info = repoInfo();
@@ -195,7 +215,13 @@ async function refresh() {
   try {
     repo = await client.repo(repo.id);
     setOnline();
+    // a server can't keep your keys, so it can't watch your repo in the background: ask it to read new commits now and then
+    if (server.workspace === "personal" && !repo.syncing && Date.now() - lastAutoSync > 5 * 60 * 1000) {
+      lastAutoSync = Date.now();
+      client.sync(repo.id).catch(() => {});
+    }
   } catch (e) {
+    if (e.status === 401) return needsSetup(e);
     if (e.status === 404) { log("repository was disconnected on the server"); return detach(); }
     return goOffline(e);
   }
@@ -263,6 +289,112 @@ function setOnline() {
   if (offline) log(`connected to ${client.base}`);
   offline = false;
   setContext("dejavu.offline", false);
+  setContext("dejavu.needsSetup", false);
+}
+
+// ---------- your own keys ----------
+async function githubToken() {
+  const mode = ctx.globalState.get("dejavu.githubMode");
+  if (mode === "token") return ctx.secrets.get(GH_KEY);
+  if (!GH_SCOPES[mode]) return undefined;
+  if (ghCache && Date.now() - ghCache.at < 10 * 60 * 1000) return ghCache.token;
+  try {
+    const s = await vscode.authentication.getSession("github", GH_SCOPES[mode], { silent: true });
+    ghCache = { token: s && s.accessToken, at: Date.now() };
+    return ghCache.token;
+  } catch {
+    return undefined;
+  }
+}
+
+async function getAuth() {
+  const [token, github, key] = await Promise.all([ctx.secrets.get(TOKEN_KEY), githubToken(), ctx.secrets.get(AI_KEY)]);
+  return { token, github, ai: key ? { key, baseUrl: cfg().get("ai.baseUrl"), model: cfg().get("ai.model") } : undefined };
+}
+
+function needsSetup(e) {
+  log(`needs set-up: ${e.message}`);
+  offline = false;
+  repo = null;
+  setContext("dejavu.offline", false);
+  setContext("dejavu.connected", false);
+  setContext("dejavu.needsSetup", true);
+  render();
+  offerSetup(e.message);
+}
+
+async function offerSetup(why) {
+  if (setupOffered) return;
+  setupOffered = true;
+  const pick = await vscode.window.showInformationMessage(`DejaVu: ${why}`, "Set up DejaVu", "I have an access token");
+  if (pick === "Set up DejaVu") return setup();
+  if (pick === "I have an access token") return setToken();
+}
+
+async function setup() {
+  // 1 of 2: GitHub tells the server who you are (so your memory is yours alone) and lets it read your repos
+  const gh = await vscode.window.showQuickPick([
+    { label: "$(github) Sign in with GitHub", mode: "public",
+      detail: "For public repositories. Uses VS Code's GitHub sign-in; DejaVu only learns your GitHub name." },
+    { label: "$(github) Sign in with GitHub, including private repositories", mode: "private",
+      detail: "GitHub grants read and write access to all your repositories for this sign-in. DejaVu only reads them." },
+    { label: "$(key) Paste a read-only GitHub token", mode: "token",
+      detail: "Best for private repositories: you pick exactly which repositories it can read." },
+  ], { title: "Set up DejaVu (1 of 2): your GitHub", placeHolder: "How should DejaVu read your repositories?", ignoreFocusOut: true });
+  if (!gh) return;
+  if (gh.mode === "token") {
+    const open = await vscode.window.showInformationMessage(
+      "Create a fine-grained GitHub token: Repository access → only the repositories you want; Permissions → Contents → Read-only.",
+      "Open GitHub", "I have one");
+    if (!open) return;
+    if (open === "Open GitHub") openUrl("https://github.com/settings/personal-access-tokens/new");
+    const t = await vscode.window.showInputBox({ title: "Your GitHub token", prompt: "Paste the token. It is kept in VS Code's secret storage.",
+      password: true, ignoreFocusOut: true, validateInput: (v) => (v.trim().length < 20 ? "That doesn't look like a GitHub token" : null) });
+    if (!t) return;
+    await ctx.secrets.store(GH_KEY, t.trim());
+  } else {
+    await vscode.authentication.getSession("github", GH_SCOPES[gh.mode], { createIfNone: true });
+  }
+  await ctx.globalState.update("dejavu.githubMode", gh.mode);
+  ghCache = null;
+
+  // 2 of 2: your AI key, so DejaVu runs on your account
+  const p = await vscode.window.showQuickPick([
+    ...AI_PRESETS.map((x) => ({ ...x, description: x.model })),
+    { label: "Other", other: true, description: "any OpenAI-compatible API" },
+  ], { title: "Set up DejaVu (2 of 2): your AI", placeHolder: "Which AI provider is your key from?", ignoreFocusOut: true });
+  if (!p) return;
+  let baseUrl = p.baseUrl, model = p.model;
+  if (p.other) {
+    baseUrl = await vscode.window.showInputBox({ title: "AI address", prompt: "The https:// base address of an OpenAI-compatible API",
+      placeHolder: "https://api.example.com/v1", ignoreFocusOut: true, validateInput: (v) => (/^https:\/\/\S+$/.test(v.trim()) ? null : "Must start with https://") });
+    if (!baseUrl) return;
+    model = await vscode.window.showInputBox({ title: "Model name", prompt: "The model to use", ignoreFocusOut: true });
+    if (!model) return;
+  }
+  const key = await vscode.window.showInputBox({ title: `Your ${p.label} API key`, ignoreFocusOut: true, password: true,
+    prompt: (p.keyUrl ? `Get one at ${p.keyUrl}. ` : "") + "It is kept in VS Code's secret storage." });
+  if (!key) return;
+  await ctx.secrets.store(AI_KEY, key.trim());
+  await cfg().update("ai.baseUrl", baseUrl.trim(), vscode.ConfigurationTarget.Global);
+  await cfg().update("ai.model", model.trim(), vscode.ConfigurationTarget.Global);
+  setupOffered = false;
+  await init();
+  if (server.workspace === "personal") {
+    vscode.window.showInformationMessage(`DejaVu is set up for ${server.user}. Your keys stay in VS Code's secret storage and are sent only to ` +
+      `${client.base}, which keeps them in memory, never on disk. Your memory is separate from everyone else's.`);
+  }
+}
+
+async function signOut() {
+  const ok = await vscode.window.showWarningMessage("Remove your GitHub token and AI key from DejaVu on this computer?",
+    { modal: true }, "Remove");
+  if (ok !== "Remove") return;
+  await ctx.secrets.delete(GH_KEY);
+  await ctx.secrets.delete(AI_KEY);
+  await ctx.globalState.update("dejavu.githubMode", undefined);
+  ghCache = null;
+  await init();
 }
 
 // ---------- asking about an error ----------
@@ -382,6 +514,7 @@ async function setToken() {
 function showError(e) {
   log(`error: ${e && e.stack ? e.stack : e}`);
   if (e && e.status === 0) return goOffline(e);
+  if (e && e.status === 401) return needsSetup(e);
   vscode.window.showErrorMessage(`DejaVu: ${e && e.message ? e.message : e}`);
 }
 

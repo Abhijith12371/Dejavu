@@ -10,7 +10,8 @@ from dotenv import load_dotenv
 import hashlib
 import hmac
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -20,7 +21,8 @@ load_dotenv(ROOT / ".env")
 
 from .agent import IncidentAgent, postmortem_text  # noqa: E402
 from .llm import LLM  # noqa: E402
-from .memory import build_memory  # noqa: E402
+from .memory import build_memory, HindsightMemory, LocalMemory  # noqa: E402
+from .workspaces import Workspaces, WorkspaceError  # noqa: E402
 from .repos import RepoWatcher  # noqa: E402
 from .assist import Assistant  # noqa: E402
 
@@ -31,16 +33,40 @@ DATA = ROOT / "data" / os.getenv("DEJAVU_DATASET", "").strip() if os.getenv("DEJ
 HISTORY = json.loads((DATA / "incidents.json").read_text(encoding="utf-8"))
 SCENARIOS = json.loads((DATA / "scenarios.json").read_text(encoding="utf-8"))
 
-memory = build_memory(ROOT)
-llm = LLM()
-agent = IncidentAgent(memory, llm, HISTORY)
-repos = RepoWatcher(ROOT, memory, llm, agent)
-assistant = Assistant(memory, llm, agent, repos)
-agent.counter_path = repos.state_path.with_name(repos.state_path.name.replace(".dejavu_repos.", ".dejavu_counter."))
-try:
-    agent._next = max(agent._next, int(agent.counter_path.read_text(encoding="utf-8").strip()))
-except (OSError, ValueError):
-    pass
+class Workspace:
+    """One memory, AI and set of watched repositories. The server owner's workspace uses the server's keys;
+    each user who brings their own GitHub sign-in and AI key gets a separate one."""
+
+    def __init__(self, memory, llm, history, *, github_token=None, clones=None, allow_local=None, user=None):
+        self.memory, self.llm, self.user = memory, llm, user
+        self.agent = IncidentAgent(memory, llm, history)
+        self.repos = RepoWatcher(ROOT, memory, llm, self.agent, github_token=github_token, clones=clones,
+                                 allow_local=allow_local)
+        self.assistant = Assistant(memory, llm, self.agent, self.repos)
+        self.agent.counter_path = self.repos.state_path.with_name(
+            self.repos.state_path.name.replace(".dejavu_repos.", ".dejavu_counter."))
+        try:
+            self.agent._next = max(self.agent._next, int(self.agent.counter_path.read_text(encoding="utf-8").strip()))
+        except (OSError, ValueError):
+            pass
+
+
+owner = Workspace(build_memory(ROOT), LLM(), HISTORY, github_token=os.getenv("DEJAVU_GITHUB_TOKEN", "").strip() or None)
+memory, llm, agent, repos, assistant = owner.memory, owner.llm, owner.agent, owner.repos, owner.assistant
+
+
+def _personal_workspace(bank: str, login: str, github_token: str, llm_conf: dict) -> Workspace:
+    url = os.getenv("HINDSIGHT_BASE_URL", "").strip()
+    if url:
+        mem = HindsightMemory(url, os.getenv("HINDSIGHT_API_KEY", "").strip() or None, bank)
+        mem.ensure_bank()
+    else:
+        mem = LocalMemory(ROOT / f".local_memory.{bank}.json")
+    return Workspace(mem, LLM(use_env=False, **llm_conf), [], github_token=github_token,
+                     clones=ROOT / ".dejavu_clones" / bank, allow_local=False, user=login)
+
+
+workspaces = Workspaces(_personal_workspace)
 
 app = FastAPI(title="DejaVu — on-call memory agent")
 
@@ -52,15 +78,42 @@ if not API_TOKEN and not repos.allow_local:
     logging.warning("DEJAVU_API_TOKEN is not set: anyone who finds this server can use your API credits")
 
 
+# Anyone may use this server with their OWN keys (DEJAVU_PERSONAL_KEYS=0 turns that off):
+# X-GitHub-Token identifies them (and reads their private repos), X-LLM-Key/-Base-URL/-Model is their AI.
+# Those keys stay in this server's memory only and are never written to disk or logs.
+PERSONAL_KEYS = os.getenv("DEJAVU_PERSONAL_KEYS", "1").strip().lower() not in ("0", "false", "no")
+OPEN_PATHS = ("/api/webhooks/github", "/api/learning-curve", "/api/health")
+
+
 @app.middleware("http")
-async def require_token(request: Request, call_next):
+async def pick_workspace(request: Request, call_next):
+    from fastapi.responses import JSONResponse
     path = request.url.path
-    if API_TOKEN and path.startswith("/api/") and path not in ("/api/webhooks/github", "/api/learning-curve", "/api/health"):
-        sent = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
-        if not hmac.compare_digest(sent.encode(), API_TOKEN.encode()):
-            from fastapi.responses import JSONResponse
-            return JSONResponse({"detail": "missing or wrong access token"}, status_code=401)
+    request.state.ws = owner
+    if not path.startswith("/api/") or path in OPEN_PATHS:
+        return await call_next(request)
+    sent = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    gh = request.headers.get("X-GitHub-Token", "").strip()
+    if API_TOKEN and sent and hmac.compare_digest(sent.encode(), API_TOKEN.encode()):
+        pass  # the server owner (or someone they gave the access token)
+    elif gh and PERSONAL_KEYS:
+        try:
+            request.state.ws = await run_in_threadpool(workspaces.get, gh, {
+                "api_key": request.headers.get("X-LLM-Key", "").strip() or None,
+                "base_url": request.headers.get("X-LLM-Base-URL", "").strip() or None,
+                "model": request.headers.get("X-LLM-Model", "").strip() or None,
+            })
+        except WorkspaceError as e:
+            return JSONResponse({"detail": str(e)}, status_code=e.status)
+    elif API_TOKEN:
+        return JSONResponse({"detail": "Sign in to DejaVu with GitHub and add your own AI key (in VS Code: run "
+                             "\"DejaVu: Set Up\"), or use this server's access token." if PERSONAL_KEYS
+                             else "missing or wrong access token"}, status_code=401)
     return await call_next(request)
+
+
+def WS(request: Request) -> Workspace:
+    return request.state.ws
 
 
 @app.on_event("startup")
@@ -74,7 +127,7 @@ def _start_monitor():
             try:
                 if not memory.count():
                     logging.info("empty memory bank: seeding %d postmortems", len(HISTORY))
-                    seed()
+                    seed(owner)
             except Exception:
                 logging.exception("autoseed failed")
 
@@ -128,7 +181,7 @@ class Question(BaseModel):
     question: str | None = Field(default=None, max_length=2000)
 
 
-def _get(inc_id: str) -> dict:
+def _get(inc_id: str, agent) -> dict:
     if inc_id not in agent.live:
         raise HTTPException(404, f"unknown incident {inc_id}")
     return agent.live[inc_id]
@@ -141,7 +194,8 @@ def health():
 
 
 @app.get("/api/status")
-def status():
+def status(ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     return {
         "memory_backend": memory.backend,
         "bank_id": getattr(memory, "bank_id", None),
@@ -152,21 +206,29 @@ def status():
         "repos": len(repos.state["repos"]),
         "token_required": bool(API_TOKEN),
         "local_folders": repos.allow_local,  # False on a hosted server: GitHub links only
+        "personal_keys": PERSONAL_KEYS,  # users may bring their own GitHub sign-in and AI key
+        "workspace": "personal" if ws.user else "server",
+        "user": ws.user,
+        "ai_key": llm.available,
+        "github_token": bool(repos.github_token),
     }
 
 
 @app.get("/api/scenarios")
-def scenarios():
+def scenarios(ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     return SCENARIOS
 
 
 @app.get("/api/history")
-def history():
+def history(ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     return sorted(agent.history.values(), key=lambda h: h.get("opened_at", ""), reverse=True)
 
 
 @app.post("/api/seed")
-def seed():
+def seed(ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     """Retain the historical postmortems into memory (idempotent via document_id)."""
     n = 0
     for h in HISTORY:
@@ -178,13 +240,15 @@ def seed():
 
 
 @app.post("/api/incidents")
-def open_incident(body: NewIncident):
+def open_incident(body: NewIncident, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     return agent.open_incident(body.model_dump())
 
 
 @app.post("/api/incidents/{inc_id}/triage")
-def triage(inc_id: str, memory_on: bool = True):
-    _get(inc_id)
+def triage(inc_id: str, memory_on: bool = True, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
+    _get(inc_id, agent)
     try:
         return agent.triage(inc_id, use_memory=memory_on)
     except Exception as e:
@@ -193,26 +257,30 @@ def triage(inc_id: str, memory_on: bool = True):
 
 
 @app.post("/api/incidents/{inc_id}/feedback")
-def feedback(inc_id: str, body: Feedback):
-    _get(inc_id)
+def feedback(inc_id: str, body: Feedback, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
+    _get(inc_id, agent)
     agent.step_feedback(inc_id, body.step, body.worked, body.note)
     return {"ok": True, "memory_count": memory.count()}
 
 
 @app.post("/api/incidents/{inc_id}/resolve")
-def resolve(inc_id: str, body: Resolution):
-    _get(inc_id)
+def resolve(inc_id: str, body: Resolution, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
+    _get(inc_id, agent)
     out = agent.resolve(inc_id, body.model_dump())
     return {**out, "memory_count": memory.count()}
 
 
 @app.post("/api/insights")
-def insights(body: Question):
+def insights(body: Question, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     return agent.insights(body.question)
 
 
 @app.get("/api/memories")
-def memories(limit: int = 30):
+def memories(limit: int = 30, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     try:
         return memory.recent(limit)
     except Exception as e:
@@ -221,12 +289,14 @@ def memories(limit: int = 30):
 
 # ---------- connected repositories ----------
 @app.get("/api/repos")
-def list_repos():
+def list_repos(ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     return repos.list()
 
 
 @app.post("/api/repos")
-def connect_repo(body: RepoIn):
+def connect_repo(body: RepoIn, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     try:
         return repos.connect(body.source, body.backfill)
     except ValueError as e:
@@ -234,7 +304,8 @@ def connect_repo(body: RepoIn):
 
 
 @app.get("/api/repos/{repo_id}")
-def get_repo(repo_id: str):
+def get_repo(repo_id: str, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     try:
         return repos.get(repo_id)
     except KeyError:
@@ -242,14 +313,16 @@ def get_repo(repo_id: str):
 
 
 @app.post("/api/repos/{repo_id}/sync")
-def sync_repo(repo_id: str):
+def sync_repo(repo_id: str, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     if repo_id not in repos.state["repos"]:
         raise HTTPException(404, "unknown repository")
     return {"started": repos.sync_async(repo_id)}
 
 
 @app.delete("/api/repos/{repo_id}")
-def disconnect_repo(repo_id: str):
+def disconnect_repo(repo_id: str, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     try:
         repos.disconnect(repo_id)
     except KeyError:
@@ -258,7 +331,8 @@ def disconnect_repo(repo_id: str):
 
 
 @app.get("/api/repos/{repo_id}/file-bugs")
-def file_bugs(repo_id: str):
+def file_bugs(repo_id: str, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     try:
         return repos.file_bugs(repo_id)
     except KeyError:
@@ -267,7 +341,8 @@ def file_bugs(repo_id: str):
 
 # ---------- help while coding (VS Code extension) ----------
 @app.post("/api/assist/check")
-def check_changes(body: ChangeCheck):
+def check_changes(body: ChangeCheck, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     try:
         return assistant.check_changes(body.diff, body.files)
     except RuntimeError as e:
@@ -275,7 +350,8 @@ def check_changes(body: ChangeCheck):
 
 
 @app.post("/api/assist/fix")
-def suggest_fix(body: FixRequest):
+def suggest_fix(body: FixRequest, ws: Workspace = Depends(WS)):
+    memory, llm, agent, repos, assistant = ws.memory, ws.llm, ws.agent, ws.repos, ws.assistant
     try:
         return assistant.suggest_fix(body.problem, [f.model_dump() for f in body.files], body.related)
     except ValueError as e:

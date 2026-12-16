@@ -83,7 +83,7 @@ While you code, it also:
 - notes "N past bugs fixed in this file" at the top of files (`GET /api/repos/{id}/file-bugs`)
 - offers to explain a failed terminal command
 
-The extension contains no keys, paths or project data. It only needs the address of a DejaVu server (`dejavu.serverUrl`). To share one server with others, start it with `DEJAVU_API_TOKEN=<secret>`; every API call must then carry that token, which users enter with **DejaVu: Set Access Token**.
+The extension contains no keys, paths or project data. It only needs the address of a DejaVu server (`dejavu.serverUrl`). Anyone can use a shared server with **their own keys**: **DejaVu: Set Up** signs them in with GitHub and takes their own AI key. Each GitHub account gets its own workspace (separate memory bank and repo list), and the keys are held in the server's memory only (`backend/workspaces.py`). The server owner's own workspace is opened with `DEJAVU_API_TOKEN` (**DejaVu: Set Server Access Token**).
 
 ```bash
 cd vscode-extension

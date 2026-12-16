@@ -20,20 +20,23 @@ Everything appears in the **DejaVu** sidebar: early warnings, bugs learned and r
 
 ## Setup
 
-The extension talks to a **DejaVu server**, which holds the memory (Hindsight) and the AI model. Your API keys stay on the server and never go in the extension.
+1. Install the extension and open a git repository.
+2. Run **DejaVu: Set Up** (the sidebar offers it too). It asks for two things:
+   - **Your GitHub**: sign in with GitHub (public repositories, or public and private), or paste a read-only GitHub token that can read only the repositories you choose.
+   - **Your AI key**: DeepSeek, OpenAI, Groq, OpenRouter, or any OpenAI-compatible API. DejaVu runs on your own AI account.
+3. DejaVu asks once before connecting the repository, then reads its history.
 
-1. Run a DejaVu server, either your own (see the project README: `uvicorn backend.app:app --port 8000`) or one your team hosts.
-2. The extension uses the hosted server `https://dejavu.abhijith71.dev` by default. To use your own, set **DejaVu: Server Url** in VS Code settings.
-3. If the server sets `DEJAVU_API_TOKEN`, run **DejaVu: Set Access Token**. The token is kept in VS Code's secret storage.
-4. Open a git repository. DejaVu asks once before connecting it.
+Your GitHub sign-in gives you **your own workspace** on the server: your repositories and the bugs DejaVu learned from them are never shown to anyone else. Your keys are kept in VS Code's secret storage, sent only over https to your DejaVu server, and held there in memory only, never saved to disk or logs.
 
-A server on your own computer can read any local folder. A server on another machine can only read repositories that have a public GitHub `origin`.
+**Running your own server:** start it with `uvicorn backend.app:app --port 8000` (see the project README) and set **DejaVu: Server Url** to `http://localhost:8000`. A server on your own computer can read local folders and uses the keys in its own `.env`. If a team server gives you its access token, use **DejaVu: Set Server Access Token** instead of your own keys.
 
 ## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
 | `dejavu.serverUrl` | `https://dejavu.abhijith71.dev` | Address of your DejaVu server (use `http://localhost:8000` for your own) |
+| `dejavu.ai.baseUrl` | `https://api.deepseek.com` | Your AI provider's OpenAI-compatible address (set by **DejaVu: Set Up**) |
+| `dejavu.ai.model` | `deepseek-chat` | The AI model used with your key |
 | `dejavu.autoConnect` | `ask` | `ask` once per repo, connect `always`, or `never` (connect manually) |
 | `dejavu.commitsToRead` | `30` | Past commits to read when a repo is first connected |
 | `dejavu.pollSeconds` | `60` | How often to check for new warnings |
@@ -43,7 +46,7 @@ A server on your own computer can read any local folder. A server on another mac
 
 ## Privacy
 
-When you check changes or ask for a fix, the diff or the files involved are sent to your DejaVu server and its AI model. When a repository is connected, the DejaVu server reads its commit messages, the list of changed files and small diff excerpts of source files. It sends them to the AI model configured on that server and stores what it learns in that server's memory. Nothing is sent before you agree to connect the repository. The extension changes your code only when you click **Apply** on a suggested fix, and it never commits or touches your git history.
+When you check changes or ask for a fix, the diff or the files involved are sent to your DejaVu server and its AI model. When a repository is connected, the DejaVu server reads its commit messages, the list of changed files and small diff excerpts of source files. It sends them to your AI provider with your key (or the server's own AI, if you use its access token) and stores what it learns in your workspace's memory. Nothing is sent before you agree to connect the repository. The extension changes your code only when you click **Apply** on a suggested fix, and it never commits or touches your git history.
 
 ## Commands
 
@@ -55,4 +58,6 @@ When you check changes or ask for a fix, the diff or the files involved are sent
 - `DejaVu: Disconnect This Repository`
 - `DejaVu: Check for New Commits`
 - `DejaVu: Open Web App`
-- `DejaVu: Set Access Token`
+- `DejaVu: Set Up (your GitHub and AI key)`
+- `DejaVu: Remove My Keys`
+- `DejaVu: Set Server Access Token`

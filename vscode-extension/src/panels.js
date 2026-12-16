@@ -80,6 +80,7 @@ function answerHtml(res, cspSource) {
     <span class="conf muted">confidence ${esc(b.confidence ?? "?")}%</span>
     <div class="muted mono">${esc(inc.id)}</div>
     <h1>${esc(inc.title)}</h1>
+    ${res.ai_problem ? `<div class="box sus"><b>The AI couldn't answer, so this is a basic answer from memory only.</b><div class="muted">${esc(res.ai_problem)}</div></div>` : ""}
     <p>${esc(b.summary || "")}</p>
     <p><button class="primary" data-fix="1">🛠 Suggest a fix for my code</button> <span class="muted">You see a preview first; nothing changes until you click Apply.</span></p>
     <h2>${dv ? "Déjà vu: seen this before" : "Not seen before"}</h2>

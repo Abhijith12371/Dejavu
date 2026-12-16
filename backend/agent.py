@@ -142,14 +142,14 @@ class IncidentAgent:
                     + (f" Risk: {c['risk']}" if c.get("risk") else "") for c in recent)
         system = SYSTEM_WITH_MEMORY if use_memory else SYSTEM_NO_MEMORY
 
-        mode = "llm"
+        mode, ai_problem = "llm", None
         try:
             brief = self.llm.chat_json([{"role": "system", "content": system},
                                         {"role": "user", "content": user}])
         except LLMError as e:
             log.warning("LLM unavailable, using memory-only heuristic: %s", e)
             brief = self._heuristic_brief(inc, memories)
-            mode = "heuristic"
+            mode, ai_problem = "heuristic", str(e).removeprefix("all models failed: ")
 
         brief = self._sanitize(brief, memories, use_memory)
         by_sha = {c["short"]: c for c in recent}
@@ -167,6 +167,7 @@ class IncidentAgent:
             "memories": [m.to_dict() for m in memories],
             "timing": {"recall_ms": int(t_recall * 1000), "total_ms": int((time.time() - t0) * 1000)},
             "mode": mode,
+            "ai_problem": ai_problem,  # why the AI couldn't answer (e.g. no or wrong AI key)
         }
         inc.setdefault("triages", []).append({"use_memory": use_memory, "confidence": brief.get("confidence"),
                                               "memories": len(memories)})

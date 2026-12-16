@@ -73,26 +73,27 @@ Return ONLY a JSON object:
 If not risky, return {"risky": false, "level": "low", "message": "", "related": [], "check": ""}."""
 
 
-def _git(args: list[str], cwd: Path, timeout: int = 120) -> str:
+def _git(args: list[str], cwd: Path, timeout: int = 120, token: str | None = None) -> str:
     r = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=cwd, capture_output=True,
-                       text=True, encoding="utf-8", errors="replace", timeout=timeout, env=_git_env())
+                       text=True, encoding="utf-8", errors="replace", timeout=timeout, env=_git_env(token))
     if r.returncode != 0:
         msg = (r.stderr or r.stdout).strip()[:500] or f"git {args[0]} failed"
         if re.search(r"Repository not found|could not read Username|Authentication failed|terminal prompts disabled|403", msg):
-            msg = ("GitHub refused access: the repository is private or doesn't exist. To read private repositories, "
-                   "set DEJAVU_GITHUB_TOKEN on the server to a read-only GitHub token that can see this repository."
-                   if not os.getenv("DEJAVU_GITHUB_TOKEN", "").strip() else
-                   "GitHub refused access with the server's DEJAVU_GITHUB_TOKEN: give that token read access "
-                   "(Contents: read-only) to this repository, or check that the link is right.")
+            msg = ("GitHub refused access: the repository is private or doesn't exist. To let DejaVu read a private "
+                   "repository, give it a GitHub token that can read it (in VS Code: run \"DejaVu: Set Up\")."
+                   if not token else
+                   "GitHub refused access with your GitHub token: make sure it can read this repository "
+                   "(Contents: read-only), or check that the link is right.")
         raise RuntimeError(msg)
     return r.stdout
 
 
-def _git_env() -> dict:
-    """Never prompt for a password. With DEJAVU_GITHUB_TOKEN, send it to github.com only, through environment-only
-    git config: it is never written to disk, into a clone's config, or into a URL."""
+def _git_env(token: str | None = None) -> dict:
+    """Never prompt for a password. A GitHub token is sent to github.com only, through environment-only git
+    config: it is never written to disk, into a clone's config, or into a URL."""
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
-    token = os.getenv("DEJAVU_GITHUB_TOKEN", "").strip()
+    for k in [k for k in env if k.startswith("GIT_CONFIG_")]:
+        env.pop(k)
     if token:
         basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
         env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
@@ -105,16 +106,20 @@ def _slug(s: str) -> str:
 
 
 class RepoWatcher:
-    def __init__(self, root: Path, memory, llm, agent):
+    def __init__(self, root: Path, memory, llm, agent, *, github_token: str | None = None,
+                 clones: Path | None = None, allow_local: bool | None = None, workspace: str | None = None):
         self.root, self.memory, self.llm, self.agent = root, memory, llm, agent
+        # the GitHub token of whoever owns this workspace: kept in memory only, never on disk
+        self.github_token = github_token
         # one state file per memory bank, so a test bank never leaks learned bugs into another
         bank = re.sub(r"[^A-Za-z0-9_.-]", "_", str(getattr(memory, "bank_id", None) or "local"))
         self.state_path = root / f".dejavu_repos.{bank}.json"
-        self.clones = root / ".dejavu_clones"
+        self.clones = clones or root / ".dejavu_clones"
         self._lock = threading.RLock()
         self._busy: set[str] = set()
         # a server on the internet must not read folders on its own disk (set DEJAVU_ALLOW_LOCAL_FOLDERS=0)
-        self.allow_local = os.getenv("DEJAVU_ALLOW_LOCAL_FOLDERS", "1").strip().lower() not in ("0", "false", "no")
+        self.allow_local = os.getenv("DEJAVU_ALLOW_LOCAL_FOLDERS", "1").strip().lower() not in ("0", "false", "no") \
+            if allow_local is None else allow_local
         self.state = {"repos": {}, "learned": {}}
         if self.state_path.exists():
             try:
@@ -124,6 +129,18 @@ class RepoWatcher:
         for inc in self.state["learned"].values():
             agent.history.setdefault(inc["id"], inc)
         agent.recent_changes = self.recent_changes
+
+    def _git(self, args: list[str], cwd: Path, timeout: int = 120) -> str:
+        try:
+            return _git(args, cwd, timeout, token=self.github_token)
+        except RuntimeError as e:
+            # an expired or too-narrow token must not stop DejaVu reading a public repository
+            if self.github_token and "refused access" in str(e) and args[0] in ("clone", "fetch"):
+                try:
+                    return _git(args, cwd, timeout, token=None)
+                except RuntimeError:
+                    raise e from None
+            raise
 
     # ---------- state ----------
     def _save(self):
@@ -172,7 +189,7 @@ class RepoWatcher:
             if not path.is_dir():
                 raise ValueError("Not a folder on this computer, and not a https://github.com/owner/repo link.")
             try:
-                top = _git(["rev-parse", "--show-toplevel"], path, timeout=20).strip()
+                top = self._git(["rev-parse", "--show-toplevel"], path, timeout=20).strip()
             except Exception:
                 raise ValueError("That folder is not a git repository.")
             path = Path(top)
@@ -204,7 +221,7 @@ class RepoWatcher:
 
     def _github_url_of(self, path: Path) -> str | None:
         try:
-            url = _git(["remote", "get-url", "origin"], path, timeout=10).strip()
+            url = self._git(["remote", "get-url", "origin"], path, timeout=10).strip()
         except Exception:
             return None
         url = re.sub(r"^git@github\.com:", "https://github.com/", url)
@@ -259,20 +276,20 @@ class RepoWatcher:
         if r["kind"] == "github":
             if not (wd / "HEAD").exists():
                 wd.parent.mkdir(parents=True, exist_ok=True)
-                _git(["clone", "--bare", "--filter=blob:none", "--quiet", r["web_url"] + ".git", str(wd)],
+                self._git(["clone", "--bare", "--filter=blob:none", "--quiet", r["web_url"] + ".git", str(wd)],
                      self.root, timeout=300)
             else:
-                _git(["fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/heads/*"], wd, timeout=300)
-        head = _git(["rev-parse", "HEAD"], wd, timeout=20).strip()
+                self._git(["fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/heads/*"], wd, timeout=300)
+        head = self._git(["rev-parse", "HEAD"], wd, timeout=20).strip()
         fmt = "--format=%H%x1f%an%x1f%aI%x1f%s%x1f%b%x1e"
         last = r.get("head")
         if last and last != head and self._has_commit(wd, last):
             # watching: only commits added since the last sync, never older history outside the backfill
-            raw = _git(["log", "-n", "200", fmt, f"{last}..{head}"], wd)
+            raw = self._git(["log", "-n", "200", fmt, f"{last}..{head}"], wd)
         elif last == head:
             raw = ""
         else:
-            raw = _git(["log", "-n", str(r["backfill"]), fmt, head], wd)
+            raw = self._git(["log", "-n", str(r["backfill"]), fmt, head], wd)
         seen = set(r["seen"])
         new = []
         for rec in raw.split("\x1e"):
@@ -302,7 +319,7 @@ class RepoWatcher:
     @staticmethod
     def _has_commit(wd: Path, sha: str) -> bool:
         try:
-            _git(["cat-file", "-e", f"{sha}^{{commit}}"], wd, timeout=20)
+            self._git(["cat-file", "-e", f"{sha}^{{commit}}"], wd, timeout=20)
             return True
         except Exception:
             return False
@@ -310,7 +327,7 @@ class RepoWatcher:
     def _learn(self, r: dict, wd: Path, c: dict, check_risk: bool = False) -> dict:
         sha7 = c["sha"][:7]
         try:
-            files = [l.split("\t") for l in _git(["show", "--name-status", "--format=", c["sha"]], wd).splitlines() if "\t" in l]
+            files = [l.split("\t") for l in self._git(["show", "--name-status", "--format=", c["sha"]], wd).splitlines() if "\t" in l]
         except Exception:
             files = []
         paths = [f[-1] for f in files]
@@ -416,7 +433,7 @@ class RepoWatcher:
         if not keep:
             return ""
         try:
-            diff = _git(["show", "--format=", "--unified=2", "--no-color", sha, "--", *keep], wd, timeout=90)
+            diff = self._git(["show", "--format=", "--unified=2", "--no-color", sha, "--", *keep], wd, timeout=90)
         except Exception as e:
             log.info("no diff for %s: %s", sha[:7], e)
             return ""
@@ -438,7 +455,7 @@ class RepoWatcher:
             return ""
         wd = Path(r["workdir"])
         try:
-            files = [l.split("\t")[-1] for l in _git(["show", "--name-status", "--format=", inc["commit"]], wd).splitlines()
+            files = [l.split("\t")[-1] for l in self._git(["show", "--name-status", "--format=", inc["commit"]], wd).splitlines()
                      if "\t" in l]
         except Exception:
             return ""
@@ -453,7 +470,7 @@ class RepoWatcher:
         missing = [c for c in r.get("commits", []) if c.get("fixes") and "paths" not in c]
         for c in missing:  # commits learned by older versions did not store their file list
             try:
-                c["paths"] = [l.split("\t")[-1] for l in _git(["show", "--name-status", "--format=", c["sha"]],
+                c["paths"] = [l.split("\t")[-1] for l in self._git(["show", "--name-status", "--format=", c["sha"]],
                                                                 Path(r["workdir"]), timeout=30).splitlines() if "\t" in l][:100]
             except Exception:
                 c["paths"] = []

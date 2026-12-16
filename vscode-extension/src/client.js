@@ -34,10 +34,34 @@ function samePath(a, b) {
 }
 
 class DejaVuClient {
-  /** @param {() => string} getUrl  @param {() => Promise<string|undefined>} getToken */
-  constructor(getUrl, getToken) {
+  /**
+   * @param {() => string} getUrl
+   * @param {() => Promise<{token?: string, github?: string, ai?: {key: string, baseUrl?: string, model?: string}}|string|undefined>} getAuth
+   *   the server's access token and/or the user's own GitHub token and AI key
+   */
+  constructor(getUrl, getAuth) {
     this.getUrl = getUrl;
-    this.getToken = getToken;
+    this.getAuth = getAuth;
+  }
+
+  async headers() {
+    let a = await this.getAuth();
+    if (typeof a === "string" || a === undefined) a = { token: a };
+    const h = {};
+    if (a.token) h.Authorization = `Bearer ${a.token}`;
+    if (a.github || (a.ai && a.ai.key)) {
+      // personal keys only ever travel over https (or to a server on this computer)
+      if (!/^https:\/\//i.test(this.base) && !isLocalServer(this.base)) {
+        throw new DejaVuError(`DejaVu only sends your GitHub and AI keys to an https:// server, and ${this.base} is not one.`, 400);
+      }
+      if (a.github) h["X-GitHub-Token"] = a.github;
+      if (a.ai && a.ai.key) {
+        h["X-LLM-Key"] = a.ai.key;
+        if (a.ai.baseUrl) h["X-LLM-Base-URL"] = a.ai.baseUrl;
+        if (a.ai.model) h["X-LLM-Model"] = a.ai.model;
+      }
+    }
+    return h;
   }
 
   get base() {
@@ -45,12 +69,12 @@ class DejaVuClient {
   }
 
   async req(method, path, body, timeoutMs = 20000) {
-    const token = await this.getToken();
+    const auth = await this.headers();
     let r;
     try {
       r = await fetch(this.base + path, {
         method,
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { "Content-Type": "application/json", ...auth },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -63,7 +87,7 @@ class DejaVuClient {
         const j = await r.json();
         detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j);
       } catch { /* not JSON */ }
-      throw new DejaVuError(r.status === 401 ? "The DejaVu server needs an access token (DejaVu: Set Access Token)." : detail, r.status);
+      throw new DejaVuError(r.status === 401 && !detail ? "DejaVu needs your keys: run \"DejaVu: Set Up\"." : detail, r.status);
     }
     return r.json();
   }

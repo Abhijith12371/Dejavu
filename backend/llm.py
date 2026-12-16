@@ -23,10 +23,13 @@ class LLMError(RuntimeError):
 
 
 class LLM:
-    def __init__(self) -> None:
-        self.api_key = os.getenv("GROQ_API_KEY", "").strip() or os.getenv("LLM_API_KEY", "").strip()
-        self.base_url = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
-        self.models = [m.strip() for m in os.getenv(
+    def __init__(self, api_key: str | None = None, base_url: str | None = None, models: list[str] | None = None,
+                 use_env: bool = True) -> None:
+        """With use_env=False (a user's own workspace) nothing comes from the server's environment."""
+        env = (lambda k, d="": os.getenv(k, d)) if use_env else (lambda k, d="": d)
+        self.api_key = (api_key or env("GROQ_API_KEY").strip() or env("LLM_API_KEY").strip() or "").strip()
+        self.base_url = (base_url or env("LLM_BASE_URL", "https://api.groq.com/openai/v1")).rstrip("/")
+        self.models = models or [m.strip() for m in env(
             "LLM_MODELS", "openai/gpt-oss-120b,qwen/qwen3-32b").split(",") if m.strip()]
 
     @property
@@ -45,6 +48,8 @@ class LLM:
             wait = float(r.headers.get("retry-after", "2"))
             time.sleep(min(wait, 8))
             raise LLMError("rate limited")
+        if r.status_code in (401, 403):
+            raise LLMError(f"your AI provider at {self.base_url} rejected the AI key ({r.status_code}). Check the key and the model name.")
         if r.status_code >= 400:
             raise LLMError(f"{r.status_code}: {r.text[:300]}")
         return r.json()["choices"][0]["message"]["content"] or ""
@@ -52,7 +57,7 @@ class LLM:
     def chat(self, messages: list[dict], *, json_mode: bool = False, temperature: float = 0.2,
              max_tokens: int = 2500) -> str:
         if not self.available:
-            raise LLMError("no LLM API key configured")
+            raise LLMError("no AI key: add your own AI key (in VS Code: run \"DejaVu: Set Up\")")
         last: Exception | None = None
         for model in self.models:
             for attempt in range(2):

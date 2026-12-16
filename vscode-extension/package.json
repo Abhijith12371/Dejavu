@@ -2,7 +2,7 @@
   "name": "dejavu-oncall",
   "displayName": "DejaVu: Your Project's Bug Memory",
   "description": "Remembers every bug your team fixed. Checks your changes as you code, suggests fixes based on how bugs were fixed before, and explains failed commands.",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "publisher": "NagulaVSSAbhijith",
   "icon": "media/icon.png",
   "engines": {
@@ -36,7 +36,7 @@
         "dejavu.serverUrl": {
           "type": "string",
           "default": "https://dejavu.abhijith71.dev",
-          "markdownDescription": "Address of your DejaVu server. The default is the hosted DejaVu server (needs an access token: run **DejaVu: Set Access Token**). To run your own, start it with `uvicorn backend.app:app --port 8000` and set this to `http://localhost:8000`."
+          "markdownDescription": "Address of the DejaVu server. The default is the public DejaVu server: run **DejaVu: Set Up** to use it with your own GitHub sign-in and AI key. To run your own server, start it with `uvicorn backend.app:app --port 8000` and set this to `http://localhost:8000`."
         },
         "dejavu.autoConnect": {
           "type": "string",
@@ -80,6 +80,16 @@
           "type": "boolean",
           "default": true,
           "description": "When a terminal command fails, offer to ask DejaVu what went wrong (needs terminal shell integration)."
+        },
+        "dejavu.ai.baseUrl": {
+          "type": "string",
+          "default": "https://api.deepseek.com",
+          "markdownDescription": "Your AI provider's OpenAI-compatible address (set by **DejaVu: Set Up**). Your key itself is kept in VS Code's secret storage, not here."
+        },
+        "dejavu.ai.model": {
+          "type": "string",
+          "default": "deepseek-chat",
+          "description": "The AI model DejaVu uses with your key."
         }
       }
     },
@@ -125,7 +135,7 @@
       },
       {
         "command": "dejavu.setToken",
-        "title": "Set Access Token",
+        "title": "Set Server Access Token",
         "category": "DejaVu"
       },
       {
@@ -158,6 +168,17 @@
       {
         "command": "dejavu.fileBugs",
         "title": "Past Bugs in This File",
+        "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.setup",
+        "title": "Set Up (your GitHub and AI key)",
+        "category": "DejaVu",
+        "icon": "$(account)"
+      },
+      {
+        "command": "dejavu.signOut",
+        "title": "Remove My Keys",
         "category": "DejaVu"
       }
     ],
@@ -210,6 +231,16 @@
           "command": "dejavu.setToken",
           "when": "view == dejavu.repo",
           "group": "more@2"
+        },
+        {
+          "command": "dejavu.setup",
+          "when": "view == dejavu.repo",
+          "group": "more@3"
+        },
+        {
+          "command": "dejavu.signOut",
+          "when": "view == dejavu.repo",
+          "group": "more@4"
         }
       ],
       "commandPalette": [
@@ -262,13 +293,18 @@
     "viewsWelcome": [
       {
         "view": "dejavu.repo",
+        "when": "dejavu.needsSetup",
+        "contents": "Use DejaVu with your own GitHub account and AI key. Your memory of bugs is yours alone.\n[Set up DejaVu](command:dejavu.setup)\nYour keys stay in VS Code's secret storage and are sent only to your DejaVu server, which never saves them.\nHave an access token for this server? [Enter access token](command:dejavu.setToken)"
+      },
+      {
+        "view": "dejavu.repo",
         "contents": "Open a folder that is a git repository to use DejaVu.\n[Ask about an error](command:dejavu.ask)",
-        "when": "!dejavu.hasGit && !dejavu.offline"
+        "when": "!dejavu.hasGit && !dejavu.offline && !dejavu.needsSetup"
       },
       {
         "view": "dejavu.repo",
         "contents": "DejaVu remembers every bug this repository fixed and warns you when a new commit looks like one of them.\n[Connect this repository](command:dejavu.connect)\nCommit messages and small code excerpts are sent to your DejaVu server.",
-        "when": "dejavu.hasGit && !dejavu.connected && !dejavu.offline"
+        "when": "dejavu.hasGit && !dejavu.connected && !dejavu.offline && !dejavu.needsSetup"
       },
       {
         "view": "dejavu.repo",

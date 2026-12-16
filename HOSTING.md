@@ -37,18 +37,17 @@ Render creates a random **access token** for you (`DEJAVU_API_TOKEN`). Find it u
 
 An online server can only read repositories that are on GitHub (it can't see folders on your computer). The extension sends the repository's GitHub link automatically.
 
-## 5. Private GitHub repositories (optional)
+## 5. Other people using your server
 
-The server reads public repositories with no setup. To also read private ones:
+Anyone with the VS Code extension can use your server **with their own keys**: they run **DejaVu: Set Up**, sign in with GitHub and add their own AI key.
 
-1. On GitHub, open **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-2. Under **Repository access**, choose **Only select repositories** and pick the private repos DejaVu should read.
-3. Under **Permissions → Repository permissions**, set **Contents** to **Read-only**. Leave everything else at No access.
-4. Generate it and copy it.
-5. On Render, open your service → **Environment**, add `DEJAVU_GITHUB_TOKEN` with that token, and save. Render restarts the server.
+- Their GitHub sign-in decides whose workspace it is, so nobody can see anyone else's repositories or learned bugs.
+- Their AI calls run on their own AI account. Their private repositories are read with their own GitHub token.
+- Their keys are sent with each request and kept only in the server's memory: never on disk, never in the logs.
+- Their memory is stored in your Hindsight account, in a separate bank per person (`dejavu-gh-<github id>`).
+- To turn this off and allow only your access token, set `DEJAVU_PERSONAL_KEYS=0`.
 
-The token is sent only to github.com, only while reading. It is never saved in the clones, the state files or the logs.
-Anyone who has your `DEJAVU_API_TOKEN` can connect any repository this GitHub token can read, so give both only to people you trust.
+The server's own workspace (the one your `DEJAVU_API_TOKEN` opens) uses the keys you set on Render. To let it read your private repositories too, add `DEJAVU_GITHUB_TOKEN`: a fine-grained GitHub token with **Contents: Read-only** on the repositories you pick.
 
 ## Good to know (free plan)
 
