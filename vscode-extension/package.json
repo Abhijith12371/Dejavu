@@ -2,7 +2,7 @@
   "name": "dejavu-oncall",
   "displayName": "DejaVu: Your Project's Bug Memory",
   "description": "Remembers every bug your team fixed. Checks your changes as you code, suggests fixes based on how bugs were fixed before, and explains failed commands.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "publisher": "NagulaVSSAbhijith",
   "icon": "media/icon.png",
   "engines": {
@@ -14,12 +14,24 @@
     "Other"
   ],
   "keywords": [
+    "dejavu",
+    "deja vu",
+    "bug memory",
     "bugs",
-    "incident",
+    "bug fix",
+    "hindsight",
     "memory",
+    "ai",
+    "code review",
+    "commit",
     "git",
+    "regression",
+    "incident",
     "postmortem",
-    "ai"
+    "on-call",
+    "error",
+    "debugging",
+    "quick fix"
   ],
   "main": "./extension.js",
   "extensionDependencies": [

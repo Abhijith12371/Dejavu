@@ -40,3 +40,7 @@
 
 - After **DejaVu: Set Up**, your own GitHub sign-in and AI key are used even if a server access token is also saved
 - Clearer message when your GitHub sign-in cannot read a private repository
+
+## 0.3.2
+
+- Easier to find in the Marketplace (more search keywords)
