@@ -4,13 +4,17 @@ Usage: python video/voice.py   ->  video/build/audio/<id>.mp3 and <id>.json
 """
 import asyncio
 import json
+import os
 import subprocess
 from pathlib import Path
 
 import edge_tts
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "build" / "audio"
+# VIDEO=<name> builds a second video from narration_<name>.json into build_<name>/
+VID = os.getenv("VIDEO", "").strip()
+SUFFIX = f"_{VID}" if VID else ""
+OUT = HERE / f"build{SUFFIX}" / "audio"
 VOICE = "en-US-AndrewNeural"
 RATE = "+4%"
 
@@ -38,7 +42,7 @@ async def synth(seg: dict) -> dict:
 
 async def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    segs = json.loads((HERE / "narration.json").read_text(encoding="utf-8"))
+    segs = json.loads((HERE / f"narration{SUFFIX}.json").read_text(encoding="utf-8"))
     total = 0.0
     for s in segs:
         m = await synth(s)

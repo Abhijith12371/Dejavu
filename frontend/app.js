@@ -3,12 +3,17 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const state = { scenarios: [], incidents: {}, current: null };
 
-async function api(path, opts = {}) {
+async function api(path, opts = {}, retried = false) {
+  const token = localStorage.getItem("dejavu_token");
   const r = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
+  if (r.status === 401 && !retried) {  // server has DEJAVU_API_TOKEN set
+    const t = prompt("This DejaVu server needs an access token:");
+    if (t) { localStorage.setItem("dejavu_token", t.trim()); return api(path, opts, true); }
+  }
   if (!r.ok) {
     let msg = r.statusText;
     try { msg = (await r.json()).detail ?? msg; } catch {}
@@ -46,6 +51,7 @@ document.querySelectorAll(".tab").forEach((t) =>
     document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${t.dataset.tab}`));
     if (t.dataset.tab === "bank") loadBank();
+    if (t.dataset.tab === "repos") loadRepos();
   })
 );
 
@@ -178,6 +184,11 @@ function briefEl(r) {
     $(".dv", el).innerHTML = b.deja_vu.map((d) => `<li><b>${esc(d.incident_id)}</b>${coBadge(d.company)}${esc(d.title || "")}
       <small>${esc(d.why_similar)}${d.ttr_minutes ? ` · recovered in ${esc(d.ttr_minutes)} min` : ""}${d.resolver ? ` by ${esc(d.resolver)}` : ""}${srcLink(d.source_url)}</small></li>`).join("");
   } else $(".dv-block", el).remove();
+
+  if ((b.suspect_commits || []).length) {
+    $(".sus", el).innerHTML = b.suspect_commits.map((c) => `<li><b>${esc(c.sha)}</b><span class="co own">${esc(c.repo)}</span>${esc(c.subject)}
+      <small>${esc(c.why)} · ${esc(c.author)} · ${esc(String(c.date).slice(0, 10))}${srcLink(c.url, "view commit ↗")}</small></li>`).join("");
+  } else $(".sus-block", el).remove();
 
   const steps = $(".steps", el);
   b.recommended_steps.forEach((s) => {
@@ -337,9 +348,78 @@ async function loadBank() {
 function coBadge(company) {
   return company ? `<span class="co">${esc(company)}</span>` : `<span class="co own">our team</span>`;
 }
-function srcLink(u) {
-  return u && /^https:\/\//.test(u) ? ` · <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">read postmortem ↗</a>` : "";
+function srcLink(u, label = "read postmortem ↗") {
+  return u && /^https:\/\//.test(u) ? ` · <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : "";
 }
+
+/* ---------------- repos ---------------- */
+const KIND_LABEL = { bugfix: "bug fix", feature: "feature", refactor: "refactor", performance: "performance", security: "security",
+  docs: "docs", build: "build", test: "test", chore: "chore", revert: "revert" };
+let repoTimer = null;
+
+async function loadRepos() {
+  let list;
+  try { list = await api("/api/repos"); } catch (e) { $("#repo-list").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  $("#repo-list").innerHTML = list.length ? list.map(repoCard).join("")
+    : `<div class="empty small"><p>No repositories yet. Paste a GitHub link or a folder on this computer above.</p></div>`;
+  document.querySelectorAll("[data-sync]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true; await api(`/api/repos/${b.dataset.sync}/sync`, { method: "POST" }).catch(() => {}); loadRepos();
+  }));
+  document.querySelectorAll("[data-drop]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("Stop watching this repo? What DejaVu already learned stays in memory.")) return;
+    await api(`/api/repos/${b.dataset.drop}`, { method: "DELETE" }).catch((e) => alert(e.message)); loadRepos();
+  }));
+  clearTimeout(repoTimer);
+  if ($("#view-repos").classList.contains("active"))
+    repoTimer = setTimeout(() => { loadRepos(); loadStatus(); }, list.some((r) => r.syncing) ? 3000 : 8000);
+}
+
+function repoCard(r) {
+  const status = r.syncing ? `<span class="spinner"></span>reading commits${r.pending ? ` · ${r.pending} to go` : ""}…`
+    : r.last_error ? `<span class="err">last sync failed: ${esc(r.last_error)}</span>`
+    : r.last_sync ? `watching · last checked ${esc(new Date(r.last_sync).toLocaleTimeString())}` : "waiting…";
+  const warnBox = (c) => c.warning ? `<div class="warn warn-${esc(c.warning.level)}">
+      <div class="warn-t">⚠ Early warning · ${esc(c.warning.level)} risk</div>
+      <div>${esc(c.warning.message)}</div>
+      <div class="warn-rel">Looks like: ${c.warning.related.map((x) => `<span><b>${esc(x.id)}</b> ${esc(x.title || "")}${x.commit ? ` (fixed in ${esc(x.commit)})` : ""}</span>`).join("")}</div>
+      ${c.warning.check ? `<div class="warn-check">Check before release: ${esc(c.warning.check)}</div>` : ""}
+    </div>` : "";
+  const commits = r.commits.map((c) => `<li class="commit k-${esc(c.kind)}${c.warning ? " warned" : ""}">
+      <div class="c-head"><span class="sha">${esc(c.short)}</span><span class="kind">${esc(KIND_LABEL[c.kind] || c.kind)}</span>
+        <span class="subj">${esc(c.subject)}</span><span class="when">${esc(String(c.date).slice(0, 10))} · ${esc(c.author)}</span></div>
+      <p>${esc(c.summary)}${srcLink(c.url, "view commit ↗")}</p>
+      ${warnBox(c)}
+      ${c.fixes.length ? `<div class="learned">Learned ${c.fixes.length} bug fix${c.fixes.length > 1 ? "es" : ""}: ${c.fixes.map((f) => `<span><b>${esc(f.id)}</b> ${esc(f.title)}</span>`).join("")}</div>` : ""}
+    </li>`).join("");
+  return `<div class="repo-card">
+    <div class="repo-head">
+      <div><h3>${esc(r.name)}</h3><small class="muted mono">${esc(r.source)}</small></div>
+      <div class="repo-stats"><span><b>${r.commits_read}</b> commits read</span><span><b>${r.bugs_learned}</b> bug fixes learned</span>${r.warnings ? `<span class="w"><b>${r.warnings}</b> early warning${r.warnings > 1 ? "s" : ""}</span>` : ""}</div>
+      <div class="row"><button class="btn" data-sync="${esc(r.id)}" ${r.syncing ? "disabled" : ""}>Check now</button>
+        <button class="btn ghost" data-drop="${esc(r.id)}">Disconnect</button></div>
+    </div>
+    <p class="muted small">${status}</p>
+    ${commits ? `<ul class="commits">${commits}</ul>` : ""}
+  </div>`;
+}
+
+$("#repo-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  const btn = e.target.querySelector("button");
+  $("#repo-err").hidden = true;
+  btn.disabled = true;
+  try {
+    await api("/api/repos", { method: "POST", body: { source: fd.source, backfill: Number(fd.backfill) || 30 } });
+    e.target.reset();
+    loadRepos();
+  } catch (err) {
+    $("#repo-err").textContent = err.message;
+    $("#repo-err").hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 loadStatus().catch((e) => ($("#st-mem").textContent = `server error: ${e.message}`));
 loadScenarios();

@@ -1,0 +1,376 @@
+{
+ "project": "Whiteboard desktop app",
+ "bank": "dejavu-curve-1797449243",
+ "ran_at": "2026-12-16T19:29:00.977511+00:00",
+ "total_bugs": 9,
+ "tests": 9,
+ "stages": [
+  {
+   "bugs_learned": 0,
+   "right_fix": 0,
+   "recurring": 8,
+   "backed_pct": 0,
+   "avg_confidence": 69,
+   "honest_on_new": true,
+   "tests": [
+    {
+     "key": "comments403",
+     "title": "Board comments never save: every insert returns 403",
+     "expect": "WB-02",
+     "cited": [],
+     "ok": false,
+     "confidence": 62
+    },
+    {
+     "key": "recursion",
+     "title": "Opening any shared board fails after adding comment policies",
+     "expect": "WB-05",
+     "cited": [],
+     "ok": false,
+     "confidence": 92
+    },
+    {
+     "key": "esm",
+     "title": "Whiteboard 2.1.0 crashes immediately on launch",
+     "expect": "WB-01",
+     "cited": [],
+     "ok": false,
+     "confidence": 85
+    },
+    {
+     "key": "clipboard",
+     "title": "Copy board as image silently fails in desktop app",
+     "expect": "WB-06",
+     "cited": [],
+     "ok": false,
+     "confidence": 55
+    },
+    {
+     "key": "blankpng",
+     "title": "Export to PNG produces an empty image for large boards",
+     "expect": null,
+     "cited": [],
+     "ok": true,
+     "confidence": 70
+    },
+    {
+     "key": "folders",
+     "title": "Hundreds of 'My first folder' folders appear in every account",
+     "expect": "WB-03",
+     "cited": [],
+     "ok": false,
+     "confidence": 85
+    },
+    {
+     "key": "stuck",
+     "title": "Most boards stopped syncing for some users since Tuesday",
+     "expect": "WB-04",
+     "cited": [],
+     "ok": false,
+     "confidence": 55
+    },
+    {
+     "key": "teamslink",
+     "title": "'Open in DigiBoard' button from the Teams integration does nothing on Windows",
+     "expect": "WB-07",
+     "cited": [],
+     "ok": false,
+     "confidence": 45
+    },
+    {
+     "key": "templates",
+     "title": "Team templates change owner after a teammate edits them",
+     "expect": "WB-08",
+     "cited": [],
+     "ok": false,
+     "confidence": 70
+    }
+   ]
+  },
+  {
+   "bugs_learned": 3,
+   "right_fix": 3,
+   "recurring": 8,
+   "backed_pct": 41,
+   "avg_confidence": 77,
+   "honest_on_new": true,
+   "tests": [
+    {
+     "key": "comments403",
+     "title": "Board comments never save: every insert returns 403",
+     "expect": "WB-02",
+     "cited": [
+      "WB-02"
+     ],
+     "ok": true,
+     "confidence": 92
+    },
+    {
+     "key": "recursion",
+     "title": "Opening any shared board fails after adding comment policies",
+     "expect": "WB-05",
+     "cited": [],
+     "ok": false,
+     "confidence": 90
+    },
+    {
+     "key": "esm",
+     "title": "Whiteboard 2.1.0 crashes immediately on launch",
+     "expect": "WB-01",
+     "cited": [
+      "WB-01"
+     ],
+     "ok": true,
+     "confidence": 95
+    },
+    {
+     "key": "clipboard",
+     "title": "Copy board as image silently fails in desktop app",
+     "expect": "WB-06",
+     "cited": [],
+     "ok": false,
+     "confidence": 55
+    },
+    {
+     "key": "blankpng",
+     "title": "Export to PNG produces an empty image for large boards",
+     "expect": null,
+     "cited": [],
+     "ok": true,
+     "confidence": 70
+    },
+    {
+     "key": "folders",
+     "title": "Hundreds of 'My first folder' folders appear in every account",
+     "expect": "WB-03",
+     "cited": [
+      "WB-03"
+     ],
+     "ok": true,
+     "confidence": 88
+    },
+    {
+     "key": "stuck",
+     "title": "Most boards stopped syncing for some users since Tuesday",
+     "expect": "WB-04",
+     "cited": [],
+     "ok": false,
+     "confidence": 78
+    },
+    {
+     "key": "teamslink",
+     "title": "'Open in DigiBoard' button from the Teams integration does nothing on Windows",
+     "expect": "WB-07",
+     "cited": [],
+     "ok": false,
+     "confidence": 55
+    },
+    {
+     "key": "templates",
+     "title": "Team templates change owner after a teammate edits them",
+     "expect": "WB-08",
+     "cited": [
+      "WB-02"
+     ],
+     "ok": false,
+     "confidence": 72
+    }
+   ]
+  },
+  {
+   "bugs_learned": 6,
+   "right_fix": 6,
+   "recurring": 8,
+   "backed_pct": 55,
+   "avg_confidence": 82,
+   "honest_on_new": true,
+   "tests": [
+    {
+     "key": "comments403",
+     "title": "Board comments never save: every insert returns 403",
+     "expect": "WB-02",
+     "cited": [
+      "WB-02"
+     ],
+     "ok": true,
+     "confidence": 90
+    },
+    {
+     "key": "recursion",
+     "title": "Opening any shared board fails after adding comment policies",
+     "expect": "WB-05",
+     "cited": [
+      "WB-05"
+     ],
+     "ok": true,
+     "confidence": 95
+    },
+    {
+     "key": "esm",
+     "title": "Whiteboard 2.1.0 crashes immediately on launch",
+     "expect": "WB-01",
+     "cited": [
+      "WB-01"
+     ],
+     "ok": true,
+     "confidence": 95
+    },
+    {
+     "key": "clipboard",
+     "title": "Copy board as image silently fails in desktop app",
+     "expect": "WB-06",
+     "cited": [
+      "WB-06"
+     ],
+     "ok": true,
+     "confidence": 92
+    },
+    {
+     "key": "blankpng",
+     "title": "Export to PNG produces an empty image for large boards",
+     "expect": null,
+     "cited": [],
+     "ok": true,
+     "confidence": 70
+    },
+    {
+     "key": "folders",
+     "title": "Hundreds of 'My first folder' folders appear in every account",
+     "expect": "WB-03",
+     "cited": [
+      "WB-03"
+     ],
+     "ok": true,
+     "confidence": 88
+    },
+    {
+     "key": "stuck",
+     "title": "Most boards stopped syncing for some users since Tuesday",
+     "expect": "WB-04",
+     "cited": [
+      "WB-04"
+     ],
+     "ok": true,
+     "confidence": 85
+    },
+    {
+     "key": "teamslink",
+     "title": "'Open in DigiBoard' button from the Teams integration does nothing on Windows",
+     "expect": "WB-07",
+     "cited": [],
+     "ok": false,
+     "confidence": 55
+    },
+    {
+     "key": "templates",
+     "title": "Team templates change owner after a teammate edits them",
+     "expect": "WB-08",
+     "cited": [
+      "WB-02"
+     ],
+     "ok": false,
+     "confidence": 72
+    }
+   ]
+  },
+  {
+   "bugs_learned": 9,
+   "right_fix": 8,
+   "recurring": 8,
+   "backed_pct": 62,
+   "avg_confidence": 89,
+   "honest_on_new": true,
+   "tests": [
+    {
+     "key": "comments403",
+     "title": "Board comments never save: every insert returns 403",
+     "expect": "WB-02",
+     "cited": [
+      "WB-02"
+     ],
+     "ok": true,
+     "confidence": 92
+    },
+    {
+     "key": "recursion",
+     "title": "Opening any shared board fails after adding comment policies",
+     "expect": "WB-05",
+     "cited": [
+      "WB-05"
+     ],
+     "ok": true,
+     "confidence": 92
+    },
+    {
+     "key": "esm",
+     "title": "Whiteboard 2.1.0 crashes immediately on launch",
+     "expect": "WB-01",
+     "cited": [
+      "WB-01"
+     ],
+     "ok": true,
+     "confidence": 95
+    },
+    {
+     "key": "clipboard",
+     "title": "Copy board as image silently fails in desktop app",
+     "expect": "WB-06",
+     "cited": [
+      "WB-06"
+     ],
+     "ok": true,
+     "confidence": 92
+    },
+    {
+     "key": "blankpng",
+     "title": "Export to PNG produces an empty image for large boards",
+     "expect": null,
+     "cited": [],
+     "ok": true,
+     "confidence": 85
+    },
+    {
+     "key": "folders",
+     "title": "Hundreds of 'My first folder' folders appear in every account",
+     "expect": "WB-03",
+     "cited": [
+      "WB-03"
+     ],
+     "ok": true,
+     "confidence": 88
+    },
+    {
+     "key": "stuck",
+     "title": "Most boards stopped syncing for some users since Tuesday",
+     "expect": "WB-04",
+     "cited": [
+      "WB-04"
+     ],
+     "ok": true,
+     "confidence": 82
+    },
+    {
+     "key": "teamslink",
+     "title": "'Open in DigiBoard' button from the Teams integration does nothing on Windows",
+     "expect": "WB-07",
+     "cited": [
+      "WB-07"
+     ],
+     "ok": true,
+     "confidence": 90
+    },
+    {
+     "key": "templates",
+     "title": "Team templates change owner after a teammate edits them",
+     "expect": "WB-08",
+     "cited": [
+      "WB-08",
+      "WB-02"
+     ],
+     "ok": true,
+     "confidence": 85
+    }
+   ]
+  }
+ ]
+}

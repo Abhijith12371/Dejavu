@@ -5,3 +5,9 @@ __pycache__/
 .venv/
 video/build/
 video/out/
+video/build*/
+.dejavu_repos*
+.dejavu_counter*
+.dejavu_clones/
+.demo/
+*.vsix

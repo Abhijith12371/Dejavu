@@ -21,15 +21,18 @@ TRIAGE_SCHEMA = """Return ONLY a JSON object with exactly these keys:
   "confidence": 0-100,
   "recommended_steps": [{"step": "imperative, concrete (exact command/config if known)", "evidence": "which past incident proved it worked, or 'generic best practice'"}],
   "avoid": [{"action": "what not to do", "why": "evidence, cite incident id"}],
-  "escalate_to": "if the closest match is one of THIS team's own incidents (id INC-...), the person who resolved it; if it is another company's public postmortem, the internal owner role of the matching component (e.g. 'edge platform on-call'); else 'service owner'",
+  "escalate_to": "if the closest match is one of THIS team's own incidents (not a public postmortem), the person who resolved it; if it is another company's public postmortem, the internal owner role of the matching component (e.g. 'edge platform on-call'); else 'service owner'",
   "expected_ttr_minutes": integer or null,
-  "open_questions": ["what to check to confirm the hypothesis"]
-}"""
+  "open_questions": ["what to check to confirm the hypothesis"],
+  "suspect_commits": [{"sha": "7-char sha from the recent commits list", "why": "how this change could cause the incident"}]
+}
+suspect_commits: only commits from the "Recent commits" list (if one is given) whose change plausibly
+caused THIS incident (same area, same files, or a risk that matches the symptoms); otherwise []."""
 
 SYSTEM_WITH_MEMORY = (
     "You are DejaVu, an incident-response agent with long-term memory of past production incidents: "
     "real public postmortems from other companies (Cloudflare, AWS, Google Cloud, GitHub, ...) and this "
-    "team's own resolved incidents (ids INC-...). You are given memories recalled from that history. Ground every "
+    "team's own resolved incidents (any memory not labelled 'Public postmortem'). You are given memories recalled from that history. Ground every "
     "recommendation in those memories and cite incident IDs. Put steps that previously FAILED "
     "into 'avoid'. Order recommended_steps by how well they fit the CURRENT evidence (logs, "
     "alert): first stop the active trigger, then apply the proven fix from the past incident whose "
@@ -65,7 +68,9 @@ def postmortem_text(inc: dict) -> str:
         when = f"Started {inc.get('opened_at', '?')}, {ttr}, handled by {inc.get('resolver', 'unknown')}. Source: {inc.get('source_url', 'n/a')}"
     else:
         head = f"Incident {inc['id']} ({inc.get('severity', 'SEV?')}) on our service {inc['service']}: {inc['title']}."
-        when = f"Opened {inc.get('opened_at', '?')}, resolved in {inc.get('ttr_minutes', '?')} minutes by {inc.get('resolver', 'unknown')}."
+        ttr = (f"resolved in {inc['ttr_minutes']} minutes" if inc.get("ttr_minutes") is not None
+               else "time to resolve not recorded")
+        when = f"Opened {inc.get('opened_at', '?')}, {ttr}, by {inc.get('resolver', 'unknown')}."
     parts = [head, when]
     if inc.get("symptoms"):
         parts.append(f"Symptoms: {inc['symptoms']}")
@@ -88,11 +93,18 @@ class IncidentAgent:
         self.llm = llm
         self.history = {h["id"]: h for h in history}
         self.live: dict[str, dict] = {}
+        self.recent_changes = None  # set by RepoWatcher: () -> list of recent commit dicts
         self._next = 2300
+        self.counter_path = None  # set by the app: keeps INC numbers unique across restarts (memory is keyed by them)
 
     # ---------- incidents ----------
     def open_incident(self, data: dict) -> dict:
         self._next += 1
+        if self.counter_path:
+            try:
+                self.counter_path.write_text(str(self._next), encoding="utf-8")
+            except OSError as e:
+                log.warning("could not save incident counter: %s", e)
         inc = {
             "id": f"INC-{self._next}",
             "service": data.get("service", "unknown").strip(),
@@ -120,6 +132,14 @@ class IncidentAgent:
             user += "\n\n## Recalled memories from past incidents\n" + (
                 "\n".join(f"- [{m.type}{' · ' + m.incident_id if m.incident_id else ''}] {m.text}" for m in memories)
                 or "(no relevant memories found)")
+        recent = []
+        if use_memory and self.recent_changes:
+            recent = self.recent_changes()
+            if recent:
+                user += "\n\n## Recent commits in connected repositories (newest first)\n" + "\n".join(
+                    f"- {c['short']} {c['date'][:16]} [{c['repo']}] ({c['kind']}) {c['summary']}"
+                    + (f" Areas: {', '.join(c['areas'])}." if c.get("areas") else "")
+                    + (f" Risk: {c['risk']}" if c.get("risk") else "") for c in recent)
         system = SYSTEM_WITH_MEMORY if use_memory else SYSTEM_NO_MEMORY
 
         mode = "llm"
@@ -132,6 +152,14 @@ class IncidentAgent:
             mode = "heuristic"
 
         brief = self._sanitize(brief, memories, use_memory)
+        by_sha = {c["short"]: c for c in recent}
+        sus = []
+        for d in brief.get("suspect_commits") or []:
+            c = by_sha.get(str(d.get("sha", ""))[:7]) if isinstance(d, dict) else None
+            if c:
+                sus.append({"sha": c["short"], "why": str(d.get("why", ""))[:400], "repo": c["repo"],
+                            "subject": c["subject"], "author": c["author"], "date": c["date"], "url": c.get("url")})
+        brief["suspect_commits"] = sus[:3]
         result = {
             "incident": inc,
             "use_memory": use_memory,

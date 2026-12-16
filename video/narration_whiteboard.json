@@ -1,0 +1,11 @@
+[
+  {"id": "w01_hook", "text": "Months after you fix a bug, you forget how you fixed it. Then something similar breaks, and you start again from zero."},
+  {"id": "w02_intro", "text": "DejaVu fixes that. Here, we connect it to a real project: a whiteboard desktop app. We gave DejaVu nine real bugs this app already had, and exactly how each one was fixed."},
+  {"id": "w03_alert", "text": "Now, imagine we add a new feature: comments on boards. Users say their comments disappear. Let's ask DejaVu twice: first without memory, then with memory."},
+  {"id": "w04_compare", "text": "Without memory, it gives general advice. With memory, it says: this is the same as an old bug, when boards never saved. It explains why it happens, and gives the exact fix that worked last time."},
+  {"id": "w05_esm", "text": "Another one. After a tool update, the app won't even open. DejaVu recognises it straight away: this happened before, and here's how it was fixed."},
+  {"id": "w06_clip", "text": "A new copy image button does nothing. DejaVu remembers the old copy link bug: same cause, same fix."},
+  {"id": "w07_novel", "text": "And when something is truly new, like a blank exported picture, DejaVu says so honestly. It doesn't pretend to know."},
+  {"id": "w08_resolve", "text": "Once we fix it, we save what worked, and what didn't. Now DejaVu will know this one next time too."},
+  {"id": "w09_outro", "text": "DejaVu. Your project's memory, so no bug ever has to be solved twice."}
+]

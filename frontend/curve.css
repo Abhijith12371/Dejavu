@@ -1,0 +1,29 @@
+/* "Proof it learns" chart, shared by the app and the homepage */
+.curve { background: #12161d; border: 1px solid #242b37; border-radius: 12px; padding: 18px 20px; margin: 8px 0 28px; }
+.curve-legend { display: flex; gap: 22px; font-size: 13px; color: #8a93a3; flex-wrap: wrap; }
+.curve-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
+.curve-legend .lb { background: #f5b544; }
+.curve-legend .ll { height: 3px; background: #3ecf8e; }
+.curve-svg { width: 100%; max-width: 760px; display: block; margin: 10px auto 4px; font-family: inherit; }
+.curve-svg .cg { stroke: #242b37; stroke-width: 1; }
+.curve-svg .cy { fill: #6b7383; font-size: 11px; text-anchor: end; }
+.curve-svg .cx { fill: #c3c9d4; font-size: 13px; text-anchor: middle; }
+.curve-svg .cxt { fill: #6b7383; font-size: 12px; }
+.curve-svg .cb { fill: #f5b544; }
+.curve-svg .cv { fill: #e6e9ef; font-size: 14px; font-weight: 700; text-anchor: middle; }
+.curve-svg .cl { fill: none; stroke: #3ecf8e; stroke-width: 2.5; }
+.curve-svg .cd { fill: #12161d; stroke: #3ecf8e; stroke-width: 2.5; }
+.curve-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 10px; }
+.curve-facts div { background: #171c25; border: 1px solid #242b37; border-radius: 8px; padding: 12px 14px; }
+.curve-facts b { display: block; font-size: 22px; color: #e6e9ef; }
+.curve-facts span { font-size: 13px; color: #8a93a3; }
+.curve-rows { margin-top: 14px; font-size: 13px; color: #c3c9d4; }
+.curve-rows summary { cursor: pointer; color: #8a93a3; }
+.curve-rows table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.curve-rows th, .curve-rows td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #242b37; }
+.curve-rows th { color: #8a93a3; font-weight: 600; font-size: 12px; }
+.curve-rows td.ok { color: #3ecf8e; text-align: center; }
+.curve-rows td.no { color: #6b7383; text-align: center; }
+.curve-rows .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.curve-note { color: #6b7383; font-size: 12.5px; margin: 12px 0 0; }
+@media (max-width: 800px) { .curve-facts { grid-template-columns: 1fr; } }

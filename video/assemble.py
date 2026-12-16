@@ -3,6 +3,7 @@
 Usage: python video/assemble.py   (after voice.py and record.py)
 """
 import json
+import os
 import subprocess
 import wave
 from pathlib import Path
@@ -10,12 +11,41 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-BUILD = HERE / "build"
+# VIDEO=<name> builds a second video from narration_<name>.json into build_<name>/
+VID = os.getenv("VIDEO", "").strip()
+SUFFIX = f"_{VID}" if VID else ""
+BUILD = HERE / f"build{SUFFIX}"
 OUT = HERE / "out"
 SR = 48000
 
 frames = json.loads((BUILD / "frames.json").read_text(encoding="utf-8"))
 marks = json.loads((BUILD / "marks.json").read_text(encoding="utf-8"))
+
+
+def _apply_cuts():
+    """Drop recorded waiting time (marks.json "cuts": [[start, end], ...] in wall-clock seconds)."""
+    global frames
+    cuts = sorted(marks.get("cuts", []))
+    if not cuts:
+        return
+
+    def shift(t):
+        gone = 0.0
+        for a, b in cuts:
+            if t >= b:
+                gone += b - a
+            elif t > a:
+                return None
+        return t - gone
+
+    frames = [dict(f, t=shift(f["t"])) for f in frames if shift(f["t"]) is not None]
+    for m in marks["marks"]:
+        m["t"] = shift(m["t"]) if shift(m["t"]) is not None else m["t"]
+    marks["end"] = shift(marks["end"]) or marks["end"]
+    print(f"cut {sum(b - a for a, b in cuts):.1f}s of waiting")
+
+
+_apply_cuts()
 T0 = frames[0]["t"]
 TOTAL = marks["end"] - T0
 audio = {m["id"]: json.loads((BUILD / "audio" / f"{m['id']}.json").read_text(encoding="utf-8")) for m in marks["marks"]}
@@ -129,14 +159,14 @@ def main():
     cmd += ["-i", mus.name]
     fc = [f"[0:v]scale=1920:1080:flags=lanczos,fps=30,subtitles={cap.name},format=yuv420p[v]"]
     for i, sid in enumerate(ids, start=1):
-        ms = int(offsets[sid] * 1000)
+        ms = max(0, int(offsets[sid] * 1000))
         fc.append(f"[{i}:a]aresample={SR},adelay={ms}|{ms},apad[a{i}]")
     voices = "".join(f"[a{i}]" for i in range(1, len(ids) + 1))
     fc.append(f"{voices}amix=inputs={len(ids)}:normalize=0:duration=longest,volume=2.4,asplit=2[vo1][vo2]")
     fc.append(f"[{len(ids) + 1}:a]volume=0.06[bg]")
     fc.append("[bg][vo1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[duck]")
     fc.append("[duck][vo2]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]")
-    out = OUT / "dejavu-demo.mp4"
+    out = OUT / f"dejavu-demo{SUFFIX.replace('_', '-')}.mp4"
     cmd += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-t", f"{TOTAL:.2f}",
             "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-c:a", "aac", "-b:a", "192k",
             "-movflags", "+faststart", str(out)]

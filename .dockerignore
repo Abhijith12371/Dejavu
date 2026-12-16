@@ -1,0 +1,11 @@
+.env
+.git
+.venv
+__pycache__
+*.pyc
+video
+vscode-extension
+.demo
+.dejavu_*
+.local_memory.json
+*.vsix

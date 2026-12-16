@@ -1,0 +1,113 @@
+{
+  "name": "dejavu-oncall",
+  "displayName": "DejaVu: Your Project's Bug Memory",
+  "description": "Remembers every bug your team fixed. Warns when a new commit looks like an old bug, and answers 'what broke?' with what worked last time.",
+  "version": "0.1.0",
+  "publisher": "NagulaVSSAbhijith",
+  "icon": "media/icon.png",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Debuggers", "SCM Providers", "Other"],
+  "keywords": ["bugs", "incident", "memory", "git", "postmortem", "ai"],
+  "main": "./extension.js",
+  "extensionDependencies": ["vscode.git"],
+  "activationEvents": ["workspaceContains:.git", "onStartupFinished"],
+  "contributes": {
+    "configuration": {
+      "title": "DejaVu",
+      "properties": {
+        "dejavu.serverUrl": {
+          "type": "string",
+          "default": "http://localhost:8000",
+          "markdownDescription": "Address of your DejaVu server. Run it yourself (see the README), or use one your team hosts."
+        },
+        "dejavu.autoConnect": {
+          "type": "string",
+          "enum": ["ask", "always", "never"],
+          "enumDescriptions": [
+            "Ask once per repository before sending its history to the DejaVu server",
+            "Connect every git repository you open",
+            "Only connect when you run 'DejaVu: Connect This Repository'"
+          ],
+          "default": "ask",
+          "description": "Whether DejaVu connects the repository you open."
+        },
+        "dejavu.commitsToRead": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 200,
+          "description": "How many past commits DejaVu reads when a repository is first connected."
+        },
+        "dejavu.pollSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 15,
+          "description": "How often to check the server for new warnings and learned bugs."
+        }
+      }
+    },
+    "commands": [
+      { "command": "dejavu.ask", "title": "Ask About This Error", "category": "DejaVu", "icon": "$(question)" },
+      { "command": "dejavu.askTerminal", "title": "Ask About Terminal Selection", "category": "DejaVu" },
+      { "command": "dejavu.connect", "title": "Connect This Repository", "category": "DejaVu" },
+      { "command": "dejavu.disconnect", "title": "Disconnect This Repository", "category": "DejaVu" },
+      { "command": "dejavu.checkNow", "title": "Check for New Commits", "category": "DejaVu", "icon": "$(sync)" },
+      { "command": "dejavu.refresh", "title": "Refresh", "category": "DejaVu", "icon": "$(refresh)" },
+      { "command": "dejavu.openWeb", "title": "Open Web App", "category": "DejaVu", "icon": "$(link-external)" },
+      { "command": "dejavu.setToken", "title": "Set Access Token", "category": "DejaVu" },
+      { "command": "dejavu.showWarning", "title": "Show Warning", "category": "DejaVu" },
+      { "command": "dejavu.openUrl", "title": "Open Link", "category": "DejaVu" }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "dejavu.ask", "when": "editorHasSelection", "group": "navigation@90" }
+      ],
+      "terminal/context": [
+        { "command": "dejavu.askTerminal", "group": "navigation@90" }
+      ],
+      "view/title": [
+        { "command": "dejavu.ask", "when": "view == dejavu.repo", "group": "navigation@1" },
+        { "command": "dejavu.checkNow", "when": "view == dejavu.repo && dejavu.connected", "group": "navigation@2" },
+        { "command": "dejavu.openWeb", "when": "view == dejavu.repo", "group": "navigation@3" },
+        { "command": "dejavu.disconnect", "when": "view == dejavu.repo && dejavu.connected", "group": "more@1" },
+        { "command": "dejavu.setToken", "when": "view == dejavu.repo", "group": "more@2" }
+      ],
+      "commandPalette": [
+        { "command": "dejavu.showWarning", "when": "false" },
+        { "command": "dejavu.openUrl", "when": "false" },
+        { "command": "dejavu.refresh", "when": "false" }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "dejavu", "title": "DejaVu", "icon": "media/dejavu.svg" }
+      ]
+    },
+    "views": {
+      "dejavu": [
+        { "id": "dejavu.repo", "name": "Project memory" }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "dejavu.repo",
+        "contents": "Open a folder that is a git repository to use DejaVu.\n[Ask about an error](command:dejavu.ask)",
+        "when": "!dejavu.hasGit && !dejavu.offline"
+      },
+      {
+        "view": "dejavu.repo",
+        "contents": "DejaVu remembers every bug this repository fixed and warns you when a new commit looks like one of them.\n[Connect this repository](command:dejavu.connect)\nCommit messages and small code excerpts are sent to your DejaVu server.",
+        "when": "dejavu.hasGit && !dejavu.connected && !dejavu.offline"
+      },
+      {
+        "view": "dejavu.repo",
+        "contents": "Can't reach the DejaVu server.\n[Open DejaVu settings](command:workbench.action.openSettings?%22dejavu%22)\n[Try again](command:dejavu.refresh)\nStart it with: uvicorn backend.app:app --port 8000",
+        "when": "dejavu.offline"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node test/smoke.js",
+    "package": "vsce package"
+  }
+}

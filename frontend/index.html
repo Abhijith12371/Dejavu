@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DejaVu · on-call memory</title>
 <link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/curve.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand">
+  <a class="brand" href="/" title="What is DejaVu?">
     <span class="logo">◐</span>
     <div>
       <h1>DejaVu</h1>
       <p>The on-call agent that has seen this before</p>
     </div>
-  </div>
+  </a>
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="desk">Incident desk</button>
+    <button class="tab" data-tab="repos">Repos</button>
     <button class="tab" data-tab="insights">Reliability insights</button>
     <button class="tab" data-tab="bank">Memory bank</button>
   </nav>
@@ -57,9 +59,30 @@
     </div>
   </section>
 
+  <!-- ============ REPOS ============ -->
+  <section class="view" id="view-repos">
+    <div class="repos">
+      <h2>Connected repositories</h2>
+      <p class="muted">Connect a repo and DejaVu reads every commit: it remembers each bug you fixed and how, keeps a timeline of changes,
+        and keeps watching for new commits. When something breaks, it can point at the commit that probably caused it.</p>
+      <form id="repo-form" class="repo-form">
+        <input name="source" required placeholder="https://github.com/owner/repo  or  D:\code\my-project" autocomplete="off">
+        <label class="muted small">Read last <input name="backfill" type="number" min="1" max="200" value="30" style="width:64px"> commits</label>
+        <button class="btn primary" type="submit">Connect repo</button>
+      </form>
+      <p class="err" id="repo-err" hidden></p>
+      <div id="repo-list"></div>
+    </div>
+  </section>
+
   <!-- ============ INSIGHTS ============ -->
   <section class="view" id="view-insights">
     <div class="insights">
+      <div data-curve-wrap hidden>
+        <h2>Proof it learns</h2>
+        <p class="muted">The same new problems, asked again as DejaVu learns more of the project's past bugs.</p>
+        <div data-curve></div>
+      </div>
       <h2>Reliability review</h2>
       <p class="muted">Hindsight <code>reflect</code> reasons over the whole incident memory, not only the top search hits.</p>
       <form id="insight-form">
@@ -99,6 +122,7 @@
     </div>
     <p class="summary"></p>
     <div class="dv-block"><h4>Déjà vu: seen this before</h4><ul class="dv"></ul></div>
+    <div class="sus-block"><h4>Recent change that may have caused this</h4><ul class="sus"></ul></div>
     <h4>Likely root cause</h4><p class="rc"></p>
     <h4>Do this</h4><ol class="steps"></ol>
     <div class="avoid-block"><h4>Don't do this</h4><ul class="avoid"></ul></div>
@@ -107,5 +131,6 @@
 </template>
 
 <script src="/static/app.js"></script>
+<script src="/static/curve.js"></script>
 </body>
 </html>

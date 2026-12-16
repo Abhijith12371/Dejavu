@@ -1,0 +1,11 @@
+[
+  {"id": "r01_hook", "text": "Every project has bugs that were fixed once, and then forgotten. DejaVu remembers them for you. Here's how it works, from start to finish."},
+  {"id": "r02_home", "text": "This is DejaVu's homepage. The idea in one line: connect your code repository, and DejaVu learns from every change you make."},
+  {"id": "r03_connect", "text": "Let's connect a real project: a whiteboard desktop app. We paste the project's location, and click connect."},
+  {"id": "r04_learn", "text": "DejaVu reads each commit and works out what it was: a feature, a security change, or a bug fix. From one commit alone, it learned ten separate bug fixes: what broke, why, and how it was fixed."},
+  {"id": "r05_push", "text": "Now, a developer pushes a new change: an upgrade to the build tool. Nobody tells DejaVu about it."},
+  {"id": "r06_seen", "text": "But DejaVu is watching. Moments later, it has read the new commit on its own, and noted what it changed."},
+  {"id": "r07_break", "text": "Next morning, users report the app won't open. We paste the error into DejaVu, and ask for help."},
+  {"id": "r08_answer", "text": "DejaVu has seen this before: the same crash was fixed in October, and here's exactly how. And it points to the commit that most likely caused it: yesterday's build tool upgrade."},
+  {"id": "r09_outro", "text": "DejaVu. Connect your repo once, and every bug you fix is remembered. So you never solve the same bug twice."}
+]

@@ -7,6 +7,7 @@ Output: video/build/frames/*.jpg, frames.json (timestamps), marks.json (scene st
 import asyncio
 import base64
 import json
+import os
 import shutil
 import sys
 import time
@@ -15,7 +16,10 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 HERE = Path(__file__).resolve().parent
-BUILD = HERE / "build"
+# VIDEO=<name> builds a second video from narration_<name>.json into build_<name>/
+VID = os.getenv("VIDEO", "").strip()
+SUFFIX = f"_{VID}" if VID else ""
+BUILD = HERE / f"build{SUFFIX}"
 FRAMES = BUILD / "frames"
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 AUDIO = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (BUILD / "audio").glob("*.json")}
@@ -81,6 +85,7 @@ class Recorder:
         self.frames: list[dict] = []
         self.marks: list[dict] = []
         self.busy_until = 0.0
+        self.cuts: list[list[float]] = []
 
     # ---------- capture ----------
     async def start(self):
@@ -102,7 +107,7 @@ class Recorder:
         await self.hold(1.0)
         await self.cdp.send("Page.stopScreencast")
         (BUILD / "frames.json").write_text(json.dumps(self.frames), encoding="utf-8")
-        (BUILD / "marks.json").write_text(json.dumps({"t0": self.t0, "end": time.time(), "marks": self.marks}, indent=1),
+        (BUILD / "marks.json").write_text(json.dumps({"t0": self.t0, "end": time.time(), "marks": self.marks, "cuts": self.cuts}, indent=1),
                                           encoding="utf-8")
 
     # ---------- pacing ----------
@@ -119,6 +124,15 @@ class Recorder:
         self.busy_until = t + AUDIO[sid]["duration"] + 0.35
         print(f"[{t - self.t0:6.1f}s] {sid}")
         return t
+
+    async def skip_wait(self, awaitable, keep: float = 0.6):
+        """Await something slow and mark the dull middle to be cut from the video."""
+        t = time.time()
+        result = await awaitable
+        e = time.time()
+        if e - t > 2 * keep + 0.5:
+            self.cuts.append([t + keep, e - keep])
+        return result
 
     async def finish_scene(self, extra: float = 0.0):
         await asyncio.sleep(max(0.0, self.busy_until - time.time()) + extra)
@@ -177,7 +191,7 @@ async def main():
         browser = await pw.chromium.launch(channel="chrome", headless=True)
         ctx = await browser.new_context(viewport={"width": 1440, "height": 810}, device_scale_factor=4 / 3)
         page = await ctx.new_page()
-        await page.goto(URL)
+        await page.goto(URL.rstrip("/") + "/app")
         await page.wait_for_function("document.querySelector('#st-count').textContent.match(/\\d/)")
         await page.add_style_tag(content=OVERLAY_CSS)
         await page.evaluate("(svg)=>{const c=document.createElement('div');c.id='fx-cursor';c.innerHTML=svg;document.body.appendChild(c);}",
@@ -337,4 +351,5 @@ async def main():
     print(f"frames: {len(r.frames)}  length: {r.frames[-1]['t'] - r.frames[0]['t']:.1f}s")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

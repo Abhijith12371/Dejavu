@@ -1,0 +1,54 @@
+[
+  {
+    "key": "comments403",
+    "label": "1 · New comments feature: saving fails with 403",
+    "story": "You add comments to boards. Comments never save. Memory knows WB-02: upsert plus a helper-based SELECT policy gives 403 on every push.",
+    "service": "cloud sync (Supabase board_comments table)",
+    "title": "Board comments never save: every insert returns 403",
+    "alert": "[USER REPORT] 14 users: 'my comments disappear after reload'. Sentry: 100% of POST /rest/v1/board_comments fail with 403",
+    "logs": "POST https://<project>.supabase.co/rest/v1/board_comments?on_conflict=id 403 (Forbidden)\nrequest headers: Prefer: resolution=merge-duplicates,return=representation\nresponse: {\"code\":\"42501\",\"message\":\"new row violates row-level security policy for table \\\"board_comments\\\"\"}\npolicy board_comments_select USING (public.can_view_board(board_id, auth.uid()))  -- SECURITY DEFINER"
+  },
+  {
+    "key": "recursion",
+    "label": "2 · Shared boards fail: infinite recursion",
+    "story": "A new policy on board_comments checks board_members, which checks back. Memory knows WB-05 and the helper-function fix.",
+    "service": "board sharing (Supabase RLS)",
+    "title": "Opening any shared board fails after adding comment policies",
+    "alert": "[ERROR] share-redeem and board load failing for shared boards since migration 2026-12-17_comments.sql",
+    "logs": "error: infinite recursion detected in policy for relation \"board_comments\" (SQLSTATE 42P17)\npolicy board_comments_select: USING (board_id IN (SELECT board_id FROM board_members WHERE user_id = auth.uid()))\npolicy board_members_select: USING (board_id IN (SELECT board_id FROM board_comments WHERE author_id = auth.uid()) OR user_id = auth.uid())"
+  },
+  {
+    "key": "esm",
+    "label": "3 · App won't open after a build tool upgrade",
+    "story": "After upgrading the build tools, the desktop app crashes on launch. Memory knows WB-01: main process emitted as ESM.",
+    "service": "desktop app (Electron main process)",
+    "title": "Whiteboard 2.1.0 crashes immediately on launch",
+    "alert": "[USER REPORT] 'App doesn't open after updating to 2.1.0' (Windows, 9 reports in 1 hour)",
+    "logs": "A JavaScript error occurred in the main process\nUncaught Exception:\nSyntaxError: Named export 'BrowserWindow' not found. The requested module 'electron' is a CommonJS module\n    at file:///C:/Users/.../resources/app.asar/dist-electron/main.js:1\nvite.config.ts: electron plugin upgraded 0.28 -> 0.29 (build.lib.formats now defaults to ['es'])"
+  },
+  {
+    "key": "clipboard",
+    "label": "4 · \"Copy image\" does nothing in the desktop app",
+    "story": "A new Copy image button works in the browser but silently fails in the desktop app. Memory knows WB-06: focus rules for the clipboard in Electron.",
+    "service": "desktop app (clipboard)",
+    "title": "Copy board as image silently fails in desktop app",
+    "alert": "[USER REPORT] 'Copy as image button does nothing' (desktop only, browser works)",
+    "logs": "Uncaught (in promise) DOMException: Failed to execute 'write' on 'Clipboard': Document is not focused.\n    at copyBoardAsImage (exportImage.ts:88)\n(error was caught and ignored by the toolbar click handler)"
+  },
+  {
+    "key": "blankpng",
+    "label": "5 · Novel: exported PNG is blank for big boards",
+    "story": "Nothing in memory is about image export. DejaVu should say so honestly. Resolve it and it becomes memory too.",
+    "service": "export (PNG)",
+    "title": "Export to PNG produces an empty image for large boards",
+    "alert": "[USER REPORT] 'Exported PNG is completely white' (only boards wider than ~16 screens)",
+    "logs": "exportPng: canvas size 41200 x 9800 at pixelRatio 2\ncanvas.toDataURL() returned 'data:,' (empty)\nno error thrown",
+    "suggested_resolution": {
+      "root_cause": "Browsers cap canvas size (about 16384 px per side and a total area limit). Large boards at pixelRatio 2 exceeded it, so toDataURL returned an empty image without throwing.",
+      "what_worked": "Clamp the export pixelRatio so width and height stay under 16384 px, and tile very large boards into multiple canvases stitched together. Show a warning when the export is downscaled.",
+      "what_failed": "Increasing the export timeout did nothing. Exporting as JPEG instead of PNG gave the same empty result.",
+      "resolver": "Whiteboard maintainer",
+      "ttr_minutes": 40
+    }
+  }
+]

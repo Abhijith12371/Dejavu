@@ -161,3 +161,45 @@ ul.avoid small { display: block; color: var(--muted); font-size: 12px; }
 .co { font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-right: 6px; background: #1d2a3a; color: #8fb6e8; border: 1px solid #2c4560; font-weight: 600; }
 .co.own { background: #1f3326; color: #8fd6a2; border-color: #2f5a3b; }
 ul.dv li small a, .hist small a { color: inherit; text-decoration: underline; }
+
+/* ---------- repos ---------- */
+a.brand { color: inherit; text-decoration: none; }
+.repos { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.repo-form { display: flex; gap: 10px; align-items: center; margin: 16px 0 8px; flex-wrap: wrap; }
+.repo-form input[name=source] { flex: 1; min-width: 320px; }
+.small { font-size: 12px; }
+.repo-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 16px; }
+.repo-head { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.repo-head h3 { font-size: 17px; }
+.repo-stats { display: flex; gap: 16px; margin-left: auto; color: var(--muted); font-size: 13px; }
+.repo-stats b { color: var(--text); font-size: 16px; }
+ul.commits { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--line); }
+li.commit { padding: 10px 0; border-bottom: 1px solid var(--line); }
+li.commit p { margin: 4px 0 0; color: #c3c9d4; font-size: 13px; }
+.c-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.c-head .sha { font-family: var(--mono); color: var(--accent); font-size: 12px; }
+.c-head .subj { font-weight: 600; }
+.c-head .when { margin-left: auto; color: var(--muted); font-size: 12px; }
+.kind { font-size: 11px; padding: 1px 7px; border-radius: 4px; background: #1d2330; color: var(--muted); border: 1px solid var(--line); }
+.k-bugfix .kind { background: #3a1a1c; color: #ff9b9e; border-color: #5c2a2d; }
+.k-feature .kind { background: #16283f; color: #8fb6e8; border-color: #2c4560; }
+.k-security .kind { background: #3a2c12; color: var(--accent); border-color: #5a4318; }
+.learned { margin-top: 6px; font-size: 12.5px; color: #8fd6a2; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.learned b { font-family: var(--mono); font-weight: 500; }
+ul.sus { list-style: none; padding: 0; margin: 0; }
+ul.sus li { background: #16283f; border: 1px solid #2c4560; border-radius: 6px; padding: 7px 10px; margin-bottom: 6px; font-size: 13px; }
+ul.sus li b { color: #8fb6e8; font-family: var(--mono); margin-right: 6px; }
+ul.sus li small { color: #9fb7d6; display: block; }
+ul.sus li small a { color: inherit; }
+
+/* early warnings */
+li.commit.warned { background: linear-gradient(90deg, rgba(242, 85, 90, .07), transparent 60%); padding-left: 10px; border-left: 3px solid #f2555a; }
+.warn { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: #2a1215; border: 1px solid #5c2a2d; font-size: 13px; color: #f3c9cb; }
+.warn.warn-medium { background: #2a2012; border-color: #5a4318; color: #f1dcb4; }
+.warn.warn-low { background: #1d2330; border-color: var(--line); color: #c3c9d4; }
+.warn-t { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 11.5px; margin-bottom: 4px; color: #ff8a8e; }
+.warn-medium .warn-t { color: var(--accent); }
+.warn-rel { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+.warn-rel b { font-family: var(--mono); font-weight: 500; }
+.warn-check { margin-top: 6px; color: #8fd6a2; font-size: 12.5px; }
+.repo-stats .w b { color: #ff8a8e; }

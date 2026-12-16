@@ -40,6 +40,54 @@ Each entry in [data/incidents.json](data/incidents.json) is a paraphrased summar
 6. **Alert 5, an internal endpoint resolves to nothing.** DejaVu matches AWS's October 2025 DNS race: restore the record, pause the automation, and contain the retry storm.
 7. **Reliability insights tab.** Hindsight `reflect` reasons across every company's outages and your own: recurring patterns, mitigations that work, and instincts that waste time.
 
+## Connect your repo: DejaVu learns from every commit
+
+Open the **Repos** tab and paste a GitHub link (`https://github.com/owner/repo`) or a project folder on your computer.
+
+- DejaVu reads the last commits (30 by default) and, for each one, asks the LLM what it was: bug fix, feature, refactor, docs and so on.
+- **Every bug a commit fixed** becomes its own memory, with symptoms, root cause, fix and author. It's cited like any other incident, for example `microsoftwhiteboardclone-361c2d9-1`. A single commit can teach several bugs.
+- **Every commit** is also kept as a change memory, with a summary, the areas it touched and possible risk.
+- **It keeps watching.** Connected repos are checked every `DEJAVU_POLL_SECONDS` (default 120). For instant updates, set `DEJAVU_WEBHOOK_SECRET` and add a GitHub push webhook pointing at `/api/webhooks/github`.
+- **When something breaks,** triage recalls similar fixed bugs and also lists the recent commits that most likely caused it ("Recent change that may have caused this"), with a link to each commit.
+
+DejaVu only reads repositories. GitHub repos are cloned without file contents (`--bare --filter=blob:none`) into `.dejavu_clones/`. Local folders are read in place. Commit messages and small diff excerpts of source files are sent to your configured LLM and stored in your Hindsight bank.
+
+Tested on a real desktop whiteboard app: from 12 commits it learned 11 bug fixes, 10 of them from a single commit. Given the crash "Named export 'BrowserWindow' not found", it cited the old fix and pointed at the new commit that switched the build to ES modules.
+
+The homepage at `/` explains DejaVu in plain language; the app itself is at `/app`.
+
+## Early warning: before it breaks
+
+Every new commit DejaVu picks up while watching is checked against the bugs it already learned. It recalls the most similar past fixes from Hindsight, and the LLM decides whether the commit changes the same thing that caused one of them. If it does, the commit gets a warning in the Repos tab. The warning says what may break, which past bug it repeats and what to check before release. The warning is also retained, so a later incident can connect the dots.
+
+Tested: a commit that switched the Electron main process back to ES modules got a **high risk** warning citing the old "app won't start" fix. A README change on the same push got none.
+
+## Proof it learns
+
+`python -m scripts.learning_curve` teaches an empty Hindsight bank the 9 real bugs from the whiteboard app's history in stages (0, 3, 6, 9). After each stage it asks the same 9 new problems again (`data/whiteboard/curve_tests.json`). Eight of those match a past bug's cause in new words; one matches nothing. The results are saved to `data/learning_curve.json` and charted on the homepage and in the Insights tab.
+
+| Bugs learned | Right past fix found | Advice backed by memory | False "seen before" on the new problem |
+|---|---|---|---|
+| 0 | 0 / 8 | 0% | no |
+| 3 | 3 / 8 | 41% | no |
+| 6 | 6 / 8 | 55% | no |
+| 9 | 8 / 8 | 62% | no |
+
+## VS Code extension
+
+`vscode-extension/` puts DejaVu inside the editor. It connects the open git repository (after asking), shows the bugs learned and early warnings in a sidebar, and pops up a warning when your new commit looks like an old bug. To ask about an error, right-click a selection in the editor or the terminal and choose **Ask About This Error**. Fixes you save from the answer panel go back into memory.
+
+The extension contains no keys, paths or project data. It only needs the address of a DejaVu server (`dejavu.serverUrl`). To share one server with others, start it with `DEJAVU_API_TOKEN=<secret>`; every API call must then carry that token, which users enter with **DejaVu: Set Access Token**.
+
+```bash
+cd vscode-extension
+npx @vscode/vsce package --skip-license --allow-missing-repository   # builds dejavu-oncall-0.1.0.vsix
+code --install-extension dejavu-oncall-0.1.0.vsix
+node test/smoke.js http://localhost:8000 <throwaway git repo> [token]   # end-to-end test against a live server
+```
+
+To publish on the Marketplace, create a publisher at https://marketplace.visualstudio.com/manage and set `publisher` in `vscode-extension/package.json` to its id. Then run `npx @vscode/vsce login <id>` and `npx @vscode/vsce publish`.
+
 ## How Hindsight memory is used
 
 | Hindsight operation | Where | What it does in DejaVu |
@@ -83,7 +131,7 @@ pip install -r requirements.txt
 cp .env.example .env    # fill in HINDSIGHT_* and GROQ_API_KEY
 python scripts/seed.py  # optional: or click "Load public postmortems" in the UI
 uvicorn backend.app:app --port 8000
-# open http://localhost:8000
+# open http://localhost:8000 (homepage) or http://localhost:8000/app (the app)
 ```
 
 **Before each live demo:** run `python scripts/reset_demo.py --yes`, then restart the server. It deletes the bank and re-seeds the 12 public postmortems, so scenario 3 only matches *after* you resolve scenario 2 on stage.

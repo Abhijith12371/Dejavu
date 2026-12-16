@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DejaVu · your project's memory</title>
+<meta name="description" content="Connect your repo. DejaVu remembers every bug you fixed and tells you what worked when something breaks again.">
+<link rel="stylesheet" href="/static/landing.css">
+<link rel="stylesheet" href="/static/curve.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="/"><span class="logo">◐</span> DejaVu</a>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#what">What it can do</a>
+    <a href="#example">Example</a>
+    <a class="btn small" href="/app">Open the app</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <p class="kicker">Built on Hindsight memory</p>
+  <h1>Every bug you fixed,<br><span class="hl">remembered.</span></h1>
+  <p class="lead">Connect your code repository. DejaVu reads every change you make and remembers every bug you fixed and how.
+    When something breaks again, it tells you what worked last time, what to avoid, and which change probably caused it.</p>
+  <div class="cta">
+    <a class="btn primary" href="/app">Open the app</a>
+    <a class="btn" href="#how">See how it works</a>
+  </div>
+  <div class="hero-card" aria-label="Example answer from DejaVu">
+    <div class="alert">● The desktop app won't open after an update</div>
+    <div class="answer">
+      <p class="who"><span class="logo">◐</span> DejaVu</p>
+      <p><b>I've seen this before.</b> The same crash happened on 1 October: the app was built in the wrong format.</p>
+      <ul>
+        <li>Do this: switch the build back to the old format, like the fix in commit <code>361c2d9</code>.</li>
+        <li>Probably caused by: yesterday's build tool upgrade.</li>
+        <li>Don't waste time reinstalling; that's not the problem.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap three">
+    <div><h3>The problem</h3><p>You fix a bug, and six months later you've forgotten how. Then it comes back and you start from zero.</p></div>
+    <div><h3>Why it happens</h3><p>The answer is buried in old commits, chats and notes that nobody reads while something is on fire.</p></div>
+    <div><h3>What DejaVu does</h3><p>It keeps that knowledge in one memory and brings back the right piece the moment you need it.</p></div>
+  </div>
+</section>
+
+<section id="how" class="wrap">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><h3>Connect your repo</h3>
+      <p>Paste a GitHub link or pick a project folder. DejaVu reads its history. It never changes your code.</p></li>
+    <li><span class="n">2</span><h3>It learns from every commit</h3>
+      <p>For each change it notes what changed and why. For each bug fix it remembers the symptoms, the cause and the fix.
+        New commits are picked up automatically, and if one looks like a bug you already fixed, it warns you right away.</p></li>
+    <li><span class="n">3</span><h3>Something breaks</h3>
+      <p>Paste the error. DejaVu searches its memory, finds similar past bugs and recent changes, and tells you what to do.</p></li>
+    <li><span class="n">4</span><h3>It gets smarter</h3>
+      <p>When you fix the new problem, save what worked and what didn't. Next time, DejaVu knows that one too.</p></li>
+  </ol>
+</section>
+
+<section id="what" class="wrap">
+  <h2>What it can do</h2>
+  <div class="grid">
+    <div class="card hot"><h3>Warns before it breaks</h3><p>When a new commit looks like a bug you already fixed, it warns you before release, not after users complain.</p></div>
+    <div class="card"><h3>Remembers your bug fixes</h3><p>Every fix in your commit history becomes a memory: what broke, why, and how it was fixed.</p></div>
+    <div class="card"><h3>Finds the change that broke it</h3><p>It keeps a timeline of recent commits and points at the one that most likely caused today's problem.</p></div>
+    <div class="card"><h3>Says what not to try</h3><p>It remembers the attempts that didn't help last time, so you skip them.</p></div>
+    <div class="card"><h3>Knows who fixed it</h3><p>It tells you which teammate solved the same problem before, so you ask the right person.</p></div>
+    <div class="card"><h3>Learns from big outages</h3><p>It also holds real public postmortems from Cloudflare, AWS, Google Cloud, GitHub and more.</p></div>
+    <div class="card"><h3>Is honest when it's new</h3><p>If nothing similar is in memory, it says so and gives general advice instead of guessing.</p></div>
+    <div class="card"><h3>Answers big questions</h3><p>Ask "what keeps breaking?" and it reasons across your whole history to find patterns.</p></div>
+  </div>
+</section>
+
+<section id="example" class="wrap">
+  <h2>Example: a whiteboard app</h2>
+  <p class="sub">We connected a real desktop whiteboard app. DejaVu learned 9 bugs from one of its commits, then we tested it with new problems.</p>
+  <div class="table">
+    <div class="tr th"><span>New problem</span><span>What DejaVu said</span></div>
+    <div class="tr"><span>Comments don't save after adding a comments feature</span><span>"Same as your old 'boards never saved' bug. Use the same fix."</span></div>
+    <div class="tr"><span>App won't open after updating a tool</span><span>"Same as when the app wouldn't start. Change the build format back."</span></div>
+    <div class="tr"><span>New "copy image" button does nothing</span><span>"Same as your old 'copy link' bug. Use the same clipboard fix."</span></div>
+    <div class="tr"><span>Exported picture comes out blank</span><span>"I haven't seen this before." Then general advice.</span></div>
+  </div>
+  <div id="video" class="video" hidden>
+    <video controls preload="metadata" src="/media/dejavu-demo-whiteboard.mp4"></video>
+  </div>
+</section>
+
+<section id="proof" class="wrap" data-curve-wrap hidden>
+  <h2>It gets smarter. Here's the proof.</h2>
+  <p class="sub">We asked DejaVu the same new problems again and again while it learned a project's history, one batch of bugs at a time.</p>
+  <div data-curve></div>
+</section>
+
+<section class="wrap">
+  <h2>Under the hood</h2>
+  <div class="grid three-col">
+    <div class="card"><h3><code>retain</code></h3><p>Each commit, bug fix and saved postmortem is stored in Hindsight memory.</p></div>
+    <div class="card"><h3><code>recall</code></h3><p>A new error pulls back the most similar past bugs and the recent changes.</p></div>
+    <div class="card"><h3><code>reflect</code></h3><p>Reasons over the whole history to spot patterns and suggest what to improve.</p></div>
+  </div>
+</section>
+
+<section class="final">
+  <h2>Stop solving the same bug twice.</h2>
+  <a class="btn primary" href="/app">Open the app</a>
+</section>
+
+<footer>DejaVu · built with Hindsight, FastAPI and DeepSeek</footer>
+
+<script>
+fetch("/media/dejavu-demo-whiteboard.mp4", { method: "HEAD" }).then((r) => { if (r.ok) document.getElementById("video").hidden = false; }).catch(() => {});
+</script>
+<script src="/static/curve.js"></script>
+</body>
+</html>
