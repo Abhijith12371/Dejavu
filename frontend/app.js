@@ -175,14 +175,15 @@ function briefEl(r) {
   $(".rc", el).textContent = b.likely_root_cause || "—";
 
   if (b.deja_vu.length) {
-    $(".dv", el).innerHTML = b.deja_vu.map((d) => `<li><b>${esc(d.incident_id)}</b>${esc(d.title || "")}
-      <small>${esc(d.why_similar)}${d.ttr_minutes ? ` · resolved in ${esc(d.ttr_minutes)} min` : ""}${d.resolver ? ` by ${esc(d.resolver)}` : ""}</small></li>`).join("");
+    $(".dv", el).innerHTML = b.deja_vu.map((d) => `<li><b>${esc(d.incident_id)}</b>${coBadge(d.company)}${esc(d.title || "")}
+      <small>${esc(d.why_similar)}${d.ttr_minutes ? ` · recovered in ${esc(d.ttr_minutes)} min` : ""}${d.resolver ? ` by ${esc(d.resolver)}` : ""}${srcLink(d.source_url)}</small></li>`).join("");
   } else $(".dv-block", el).remove();
 
   const steps = $(".steps", el);
   b.recommended_steps.forEach((s) => {
     const li = document.createElement("li");
-    const proven = /INC-\d+/.test(s.evidence || "") && r.use_memory;
+    const ev = s.evidence || "";
+    const proven = r.use_memory && !/^\s*generic/i.test(ev) && b.deja_vu.some((d) => ev.includes(d.incident_id));
     li.innerHTML = `${esc(s.step)}<span class="ev ${proven ? "proven" : ""}">${proven ? "✓ " : ""}${esc(s.evidence || "")}</span>`;
     if (r.use_memory) {
       const fb = document.createElement("span");
@@ -329,8 +330,15 @@ async function loadBank() {
     $("#mem-list").innerHTML = `<p class="err">${esc(e.message)}</p>`;
   }
   const hist = await api("/api/history");
-  $("#hist-list").innerHTML = hist.map((h) => `<div class="hist"><span class="hid">${esc(h.id)}</span>${esc(h.title)}
-    <small>${esc(h.service)} · ${esc(String(h.opened_at || "").slice(0, 10))} · ${h.ttr_minutes != null ? esc(h.ttr_minutes) + " min" : "—"} · ${esc(h.resolver || "")}</small></div>`).join("");
+  $("#hist-list").innerHTML = hist.map((h) => `<div class="hist"><span class="hid">${esc(h.id)}</span>${coBadge(h.public ? h.company : null)}${esc(h.title)}
+    <small>${esc(h.service)} · ${esc(String(h.opened_at || "").slice(0, 10))} · ${h.ttr_minutes != null ? esc(h.ttr_minutes) + " min" : "—"} · ${esc(h.resolver || "")}${srcLink(h.source_url)}</small></div>`).join("");
+}
+
+function coBadge(company) {
+  return company ? `<span class="co">${esc(company)}</span>` : `<span class="co own">our team</span>`;
+}
+function srcLink(u) {
+  return u && /^https:\/\//.test(u) ? ` · <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">read postmortem ↗</a>` : "";
 }
 
 loadStatus().catch((e) => ($("#st-mem").textContent = `server error: ${e.message}`));

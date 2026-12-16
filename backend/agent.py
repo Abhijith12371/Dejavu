@@ -16,24 +16,28 @@ TRIAGE_SCHEMA = """Return ONLY a JSON object with exactly these keys:
 {
   "summary": "one sentence describing what is happening",
   "severity": "SEV1|SEV2|SEV3",
-  "deja_vu": [{"incident_id": "INC-xxxx", "why_similar": "short reason"}],
+  "deja_vu": [{"incident_id": "exact id from memory, e.g. CF-2019-07 or INC-2301", "why_similar": "short reason"}],
   "likely_root_cause": "best hypothesis, concrete",
   "confidence": 0-100,
   "recommended_steps": [{"step": "imperative, concrete (exact command/config if known)", "evidence": "which past incident proved it worked, or 'generic best practice'"}],
   "avoid": [{"action": "what not to do", "why": "evidence, cite incident id"}],
-  "escalate_to": "person who resolved the most similar incident, or 'service owner'",
+  "escalate_to": "if the closest match is one of THIS team's own incidents (id INC-...), the person who resolved it; if it is another company's public postmortem, the internal owner role of the matching component (e.g. 'edge platform on-call'); else 'service owner'",
   "expected_ttr_minutes": integer or null,
   "open_questions": ["what to check to confirm the hypothesis"]
 }"""
 
 SYSTEM_WITH_MEMORY = (
-    "You are DejaVu, an incident-response agent with long-term memory of this team's past "
-    "production incidents. You are given memories recalled from that history. Ground every "
+    "You are DejaVu, an incident-response agent with long-term memory of past production incidents: "
+    "real public postmortems from other companies (Cloudflare, AWS, Google Cloud, GitHub, ...) and this "
+    "team's own resolved incidents (ids INC-...). You are given memories recalled from that history. Ground every "
     "recommendation in those memories and cite incident IDs. Put steps that previously FAILED "
     "into 'avoid'. Order recommended_steps by how well they fit the CURRENT evidence (logs, "
     "alert): first stop the active trigger, then apply the proven fix from the past incident whose "
     "root cause best matches, then longer-term hardening. A step that worked before for a different "
-    "trigger should not be first. If memories are unrelated, "
+    "trigger should not be first. When citing another company's postmortem, name the company and "
+    "transfer the lesson to this team's stack; never claim this team experienced it. Only list an incident in "
+    "deja_vu (and only escalate to its resolver) if its root cause or failure mechanism matches this one; being "
+    "recalled is not enough. If memories are unrelated, "
     "say so, leave deja_vu empty and lower confidence. Never invent incident IDs.\n" + TRIAGE_SCHEMA
 )
 SYSTEM_NO_MEMORY = (
@@ -53,10 +57,16 @@ def incident_query(inc: dict) -> str:
 
 def postmortem_text(inc: dict) -> str:
     """Narrative postmortem: the unit of memory DejaVu retains."""
-    parts = [
-        f"Incident {inc['id']} ({inc.get('severity', 'SEV?')}) on service {inc['service']}: {inc['title']}.",
-        f"Opened {inc.get('opened_at', '?')}, resolved in {inc.get('ttr_minutes', '?')} minutes by {inc.get('resolver', 'unknown')}.",
-    ]
+    if inc.get("public"):
+        head = (f"Public postmortem {inc['id']} from {inc.get('company', 'another company')} "
+                f"({inc.get('severity', 'SEV?')}), system {inc['service']}: {inc['title']}.")
+        ttr = (f"recovered in about {inc['ttr_minutes']} minutes" if inc.get("ttr_minutes") is not None
+               else "duration not stated in the postmortem")
+        when = f"Started {inc.get('opened_at', '?')}, {ttr}, handled by {inc.get('resolver', 'unknown')}. Source: {inc.get('source_url', 'n/a')}"
+    else:
+        head = f"Incident {inc['id']} ({inc.get('severity', 'SEV?')}) on our service {inc['service']}: {inc['title']}."
+        when = f"Opened {inc.get('opened_at', '?')}, resolved in {inc.get('ttr_minutes', '?')} minutes by {inc.get('resolver', 'unknown')}."
+    parts = [head, when]
     if inc.get("symptoms"):
         parts.append(f"Symptoms: {inc['symptoms']}")
     if inc.get("error_signature"):
@@ -147,8 +157,15 @@ class IncidentAgent:
                 d["title"] = h.get("title")
                 d["ttr_minutes"] = h.get("ttr_minutes")
                 d["resolver"] = h.get("resolver")
+                d["company"] = h.get("company") if h.get("public") else None
+                d["source_url"] = h.get("source_url")
                 dv.append(d)
         b["deja_vu"] = dv
+        # Only page a teammate who actually resolved one of the incidents cited as similar.
+        own = {h.get("resolver") for h in self.history.values() if not h.get("public") and h.get("resolver")}
+        cited = {d.get("resolver") for d in dv}
+        if b.get("escalate_to") in own and b.get("escalate_to") not in cited:
+            b["escalate_to"] = "service owner"
         try:
             b["confidence"] = max(0, min(100, int(b.get("confidence") or 0)))
         except (TypeError, ValueError):
@@ -178,7 +195,7 @@ class IncidentAgent:
                 "deja_vu": hits[:3], "likely_root_cause": top["root_cause"], "confidence": 60,
                 "recommended_steps": [{"step": top["what_worked"], "evidence": f"worked in {top['id']}"}],
                 "avoid": [{"action": top["what_failed"], "why": f"failed in {top['id']}"}] if top.get("what_failed") else [],
-                "escalate_to": top.get("resolver", "service owner"), "expected_ttr_minutes": top.get("ttr_minutes"),
+                "escalate_to": "service owner" if top.get("public") else top.get("resolver", "service owner"), "expected_ttr_minutes": top.get("ttr_minutes"),
                 "open_questions": []}
 
     # ---------- learn ----------
@@ -211,10 +228,10 @@ class IncidentAgent:
 
     # ---------- reflect ----------
     def insights(self, question: str | None = None) -> dict:
-        q = question or ("Looking across all incidents: what are our top recurring failure patterns, which "
-                         "remediation steps reliably work, which instinctive actions keep failing (e.g. restarts), "
-                         "how has time-to-resolve changed, and what 3 preventive investments would remove the most "
-                         "incidents? Cite incident IDs.")
+        q = question or ("Looking across all incidents in memory (public postmortems and our own): what failure "
+                         "patterns recur across companies, which mitigations reliably work, which instinctive "
+                         "responses keep failing or slowing recovery, and what 3 preventive investments would "
+                         "remove the most risk for our team? Cite incident IDs.")
         text = ""
         source = "hindsight-reflect"
         try:

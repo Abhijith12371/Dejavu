@@ -157,3 +157,7 @@ ul.avoid small { display: block; color: var(--muted); font-size: 12px; }
   .compare.two, .bank, .resolve .grid { grid-template-columns: 1fr; }
   .top { flex-wrap: wrap; }
 }
+
+.co { font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-right: 6px; background: #1d2a3a; color: #8fb6e8; border: 1px solid #2c4560; font-weight: 600; }
+.co.own { background: #1f3326; color: #8fd6a2; border-color: #2f5a3b; }
+ul.dv li small a, .hist small a { color: inherit; text-decoration: underline; }

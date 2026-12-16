@@ -1,4 +1,4 @@
-"""Seed the Hindsight bank with 6 months of synthetic incident postmortems.
+"""Seed the Hindsight bank with real public incident postmortems (see data/incidents.json for sources).
 
 Usage:  python -m scripts.seed
 """
@@ -20,7 +20,8 @@ history = json.loads((ROOT / "data" / "incidents.json").read_text(encoding="utf-
 mem = build_memory(ROOT)
 print(f"Memory backend: {mem.backend}")
 for h in history:
-    mem.retain(postmortem_text(h), context="incident postmortem", incident_id=h["id"], service=h["service"],
-               kind="postmortem", timestamp=h["resolved_at"], document_id=h["id"])
+    mem.retain(postmortem_text(h), context=f"public incident postmortem from {h.get('company', 'another company')}",
+               incident_id=h["id"], service=h["service"],
+               kind="postmortem", timestamp=h.get("resolved_at") or h.get("opened_at"), document_id=h["id"])
     print(f"  retained {h['id']}  {h['title']}")
 print(f"Done. Memories in bank: {mem.count()}")

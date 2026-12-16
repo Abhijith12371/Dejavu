@@ -1,0 +1,14 @@
+[
+  {"id": "s01_hook", "text": "Two minutes after a firewall rule push, every edge server hits a hundred percent CPU, and the site returns errors worldwide. The engineer on call wonders: is this an attack? Cloudflare asked the same question in 2019, and again in 2025. Both times, it cost them time."},
+  {"id": "s02_intro", "text": "This is DejaVu: the on-call agent that has seen this before. It's built on Hindsight memory, and it starts with twelve real public postmortems, from Cloudflare, AWS, Google Cloud, GitHub, Roblox, Slack and more. Each one links back to its source."},
+  {"id": "s03_alert", "text": "Here's our live alert. A firewall ruleset just went out to every edge node, and CPU is pinned. Let's triage it twice: once without memory, and once with Hindsight."},
+  {"id": "s04_compare", "text": "Without memory, the agent makes a sensible guess from the logs. With memory, it recognises the failure from two real Cloudflare outages. It reaches for the global kill switch, recommends a staged rollout, and warns against chasing a DDoS, the instinct that cost Cloudflare time."},
+  {"id": "s05_evidence", "text": "Every recommendation is grounded in memories recalled from Hindsight, cited by incident ID, with a link to the original postmortem."},
+  {"id": "s06_novel", "text": "Now something none of those companies wrote about. An internal certificate expired, and checkout can't reach payments. DejaVu finds no matching incident, and says so honestly: no citations, just generic advice."},
+  {"id": "s07_resolve", "text": "Our engineer fixes it, and records what worked, and just as importantly, what didn't. One click retains it into Hindsight, as our team's own memory."},
+  {"id": "s08_relearn", "text": "The next day, the same root cause breaks email. This time, DejaVu cites the incident we just resolved, repeats our exact fix, and pages Daniel, who solved it. That's the learning curve."},
+  {"id": "s09_feedback", "text": "During an incident, every step can be marked as worked, or didn't help. So the agent keeps learning, even before the postmortem is written."},
+  {"id": "s10_dns", "text": "It transfers lessons across companies, too. An internal endpoint suddenly resolves to nothing. DejaVu matches AWS's October 2025 outage: restore the record, pause the automation, and contain the retry storm."},
+  {"id": "s11_insights", "text": "And with Hindsight reflect, the team can ask across every outage, theirs and ours. Which first instincts keep wasting time? Where should we invest before the next one?"},
+  {"id": "s12_outro", "text": "Retain. Recall. Reflect. DejaVu turns the industry's postmortems, and your own, into memory every on-call engineer can use. Because someone has already solved this before."}
+]

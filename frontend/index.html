@@ -36,7 +36,7 @@
       <details class="custom">
         <summary>+ Paste your own alert</summary>
         <form id="custom-form">
-          <label>Service<input name="service" required placeholder="payments-api"></label>
+          <label>Service<input name="service" required placeholder="edge-proxy"></label>
           <label>Title<input name="title" required placeholder="What's broken"></label>
           <label>Alert<textarea name="alert" rows="2"></textarea></label>
           <label>Logs<textarea name="logs" rows="5" class="mono"></textarea></label>
@@ -44,8 +44,8 @@
         </form>
       </details>
       <div class="seedbox" id="seedbox" hidden>
-        <p>Memory bank is empty. Load 6 months of past postmortems (12 incidents) to give the agent history.</p>
-        <button class="btn" id="seed-btn">Load incident history</button>
+        <p>Memory bank is empty. Load 12 real public postmortems (Cloudflare, AWS, Google Cloud, GitHub, GitLab, Slack, Roblox, Datadog, Meta, Fastly) to give the agent history.</p>
+        <button class="btn" id="seed-btn">Load public postmortems</button>
       </div>
     </aside>
 
@@ -63,11 +63,11 @@
       <h2>Reliability review</h2>
       <p class="muted">Hindsight <code>reflect</code> reasons over the whole incident memory, not only the top search hits.</p>
       <form id="insight-form">
-        <textarea name="question" rows="3" placeholder="Leave empty for the weekly review, or ask e.g. 'Which fixes for payments-db keep failing?'"></textarea>
+        <textarea name="question" rows="3" placeholder="Leave empty for the full review, or ask e.g. 'What made recovery slower than it needed to be?'"></textarea>
         <div class="row">
           <button class="btn primary" type="submit">Reflect on memory</button>
-          <button class="btn ghost" type="button" data-q="Which remediation steps have we tried that repeatedly did NOT work? Cite incidents.">What keeps failing?</button>
-          <button class="btn ghost" type="button" data-q="Brief a new on-call engineer joining the payments team: the 5 things they must know from our incident history.">New on-call briefing</button>
+          <button class="btn ghost" type="button" data-q="Across these outages, which first instincts (hypotheses, restarts, rollbacks) repeatedly wasted time? Cite incidents.">What keeps failing?</button>
+          <button class="btn ghost" type="button" data-q="Brief a new on-call engineer: the 5 lessons from these outages they must know before their first shift.">New on-call briefing</button>
         </div>
       </form>
       <article id="insight-out" class="md"></article>

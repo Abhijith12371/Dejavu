@@ -89,8 +89,9 @@ def seed():
     """Retain the historical postmortems into memory (idempotent via document_id)."""
     n = 0
     for h in HISTORY:
-        memory.retain(postmortem_text(h), context="incident postmortem", incident_id=h["id"],
-                      service=h["service"], kind="postmortem", timestamp=h["resolved_at"], document_id=h["id"])
+        memory.retain(postmortem_text(h), context=f"public incident postmortem from {h.get('company', 'another company')}",
+                      incident_id=h["id"], service=h["service"], kind="postmortem",
+                      timestamp=h.get("resolved_at") or h.get("opened_at"), document_id=h["id"])
         n += 1
     return {"retained": n, "memory_count": memory.count()}
 

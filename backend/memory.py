@@ -26,11 +26,12 @@ from typing import Any
 log = logging.getLogger("dejavu.memory")
 
 BANK_MISSION = (
-    "I am DejaVu, the on-call memory for an engineering team running a payments "
-    "platform on Kubernetes. I remember every production incident: symptoms, error "
-    "signatures, root causes, which remediation steps worked, which ones failed or "
-    "wasted time, who resolved it and how long it took. I use this to help the next "
-    "on-call engineer fix similar incidents faster and avoid repeating mistakes."
+    "I am DejaVu, the on-call memory for an engineering team. I hold two kinds of incident "
+    "knowledge: real public postmortems from other companies (Cloudflare, AWS, Google Cloud, "
+    "GitHub, GitLab, Slack, Roblox, Datadog, Meta, Fastly) and this team's own resolved incidents. "
+    "I remember symptoms, error signatures, root causes, which remediation steps worked, which "
+    "ones failed or wasted time, who resolved it and how long it took, and I use this to help "
+    "the next on-call engineer fix similar incidents faster and avoid repeating mistakes."
 )
 RETAIN_MISSION = (
     "Extract facts about production incidents: affected service, symptoms, exact error "
@@ -40,6 +41,7 @@ RETAIN_MISSION = (
 )
 REFLECT_MISSION = (
     "You are a senior SRE reviewing the incident history. Be concrete, cite incident IDs, "
+    "keep clear which incidents are other companies' public postmortems and which are our own, "
     "prefer remediation steps with a proven track record and call out steps that failed."
 )
 
@@ -131,7 +133,9 @@ class HindsightMemory:
                document_id: str | None = None) -> None:
         tags = [f"kind:{kind}"]
         if service:
-            tags.append(f"service:{service}")
+            tags.append("service:" + re.sub(r"[^a-z0-9]+", "-", service.lower()).strip("-"))
+        if timestamp and len(timestamp) == 10:  # date-only (e.g. a postmortem that gives no time)
+            timestamp += "T00:00:00Z"
         metadata = {"kind": kind}
         if incident_id:
             metadata["incident_id"] = incident_id

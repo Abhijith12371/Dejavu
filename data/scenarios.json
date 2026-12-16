@@ -1,45 +1,54 @@
 [
   {
     "key": "recurrence",
-    "label": "1 · Recurring: payments DB pool",
-    "story": "A pattern the team has hit twice before. With memory, the agent should recognise it at once and warn that restarts don't help.",
-    "service": "payments-api",
-    "title": "payments-api p99 > 20s, 500s on POST /v1/charges",
-    "alert": "[FIRING] PaymentsApiHighErrorRate severity=critical service=payments-api error_rate=31.4% p99_latency=24.8s since 2026-12-15T17:42Z",
-    "logs": "2026-12-15T17:42:11.904Z ERROR [http-nio-8080-exec-212] c.l.p.ChargeController - charge failed merchant=m_88213\njava.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 30000ms.\n2026-12-15T17:42:12.331Z WARN  pgbouncer: closing because: no more connections allowed (max_client_conn) (age=0s)\n2026-12-15T17:43:02.007Z INFO  deploy: chargeback-sync CronJob v1.4.0 started (schedule */10 * * * *)\npg_stat_activity: 162 rows state='idle in transaction' application_name='chargeback-sync'"
+    "label": "1 · Bad global rule push: edge CPU 100%",
+    "story": "The same failure pattern that took down Cloudflare in 2019 and 2025, and Google Cloud in 2025: a config change pushed everywhere at once. With memory, the agent reaches for the kill switch instead of chasing a DDoS.",
+    "service": "edge-proxy",
+    "title": "edge-proxy 502s in every region, worker CPU pinned at 100%",
+    "alert": "[FIRING] EdgeProxy5xxGlobal severity=critical service=edge-proxy http_502_rate=71% regions=all worker_cpu=99.6% since 2026-12-16T09:14Z",
+    "logs": "2026-12-16T09:12:40Z INFO  rules-deployer: ruleset waf-managed v2026.12.16-2 pushed to 412/412 edge nodes (mode=simulate, rollout=global)\n2026-12-16T09:14:03Z ERROR edge-proxy[worker-17]: upstream request timed out after 30000ms\n2026-12-16T09:14:05Z WARN  nginx: 502 Bad Gateway: no live upstreams while connecting to lua-waf\n2026-12-16T09:14:30Z WARN  edge-proxy: lua-waf eval time p99 1840ms (baseline 0.3ms)\n2026-12-16T09:15:12Z INFO  ddos-guard: requests/s +4% vs 7-day baseline"
   },
   {
     "key": "novel",
-    "label": "2 · Novel: DNS timeouts in checkout",
-    "story": "Nothing like this is in memory. The agent can only give generic advice. Resolve it and commit the postmortem so the agent learns.",
+    "label": "2 · Novel: internal mTLS cert expired",
+    "story": "None of the public postmortems in memory is about certificate expiry. The agent can only give generic advice. Resolve it and commit the postmortem so the agent learns from your team's own fix.",
     "service": "checkout-web",
-    "title": "checkout-web intermittent 5s stalls calling tax provider",
-    "alert": "[FIRING] CheckoutLatencyP95 severity=warning service=checkout-web p95=5.4s upstream=api.taxjar.com",
-    "logs": "2026-12-15T18:05:44.120Z WARN  fetch failed: getaddrinfo EAI_AGAIN api.taxjar.com\n2026-12-15T18:05:49.127Z ERROR TaxClient: request to https://api.taxjar.com/v2/taxes failed after 5003ms: dial tcp: lookup api.taxjar.com on 10.96.0.10:53: read udp 10.4.7.21:48211->10.96.0.10:53: i/o timeout\nkube-system/coredns-7d8c9f6b5-x2k9p: container_cpu_cfs_throttled_periods_total rising (limit 100m)",
+    "title": "checkout-web cannot reach payments-api: TLS handshake failures",
+    "alert": "[FIRING] CheckoutPaymentErrors severity=critical service=checkout-web upstream=payments-api error_rate=100% since 2026-12-16T00:00Z",
+    "logs": "2026-12-16T00:00:07Z ERROR PaymentsClient: POST https://payments-api.internal:8443/v1/charges failed: x509: certificate has expired or is not yet valid: current time 2026-12-16T00:00:07Z is after 2026-12-15T23:59:59Z\n2026-12-16T00:00:07Z WARN  envoy: upstream connect error or disconnect/reset before headers. reset reason: connection failure, transport failure reason: TLS error: CERTIFICATE_VERIFY_FAILED\ncert-manager: Certificate payments-api-mtls: Ready=False reason=Failed message=\"issuer vault-internal: permission denied (403)\"",
     "suggested_resolution": {
-      "root_cause": "CoreDNS pods were CPU-throttled at a 100m limit. Pods use the default ndots:5, so every external lookup like api.taxjar.com first tried 4 cluster search domains, multiplying DNS queries 5x during the evening traffic peak.",
-      "what_worked": "Raised CoreDNS CPU limit to 500m and scaled to 4 replicas, set dnsConfig ndots:2 on checkout-web, and deployed NodeLocal DNSCache. Lookup errors stopped in 4 minutes.",
-      "what_failed": "Restarting checkout-web pods did nothing. Increasing the TaxClient HTTP timeout from 5s to 10s only made checkout slower.",
+      "root_cause": "The internal mTLS certificate for payments-api expired at midnight. cert-manager had been failing to renew it for 30 days because the Vault token used by the vault-internal issuer had expired after a Vault policy change, and the renewal failures only appeared as a Ready=False condition nobody alerted on.",
+      "what_worked": "Issued a new Vault token for the cert-manager issuer, forced renewal with `cmctl renew payments-api-mtls`, and rolled payments-api pods so Envoy picked up the new cert. Checkout recovered 3 minutes after the rollout.",
+      "what_failed": "Restarting checkout-web did nothing. Rolling back the last checkout deploy did nothing. Disabling certificate verification was proposed and rejected as unsafe.",
       "resolver": "Daniel Okafor",
-      "ttr_minutes": 52
+      "ttr_minutes": 47
     }
   },
   {
     "key": "relearn",
-    "label": "3 · Next day: DNS again, other service",
-    "story": "Same root cause hits notification-worker. If you resolved scenario 2, the agent now recognises it and reuses that fix. That's the learning curve.",
+    "label": "3 · Next day: expired cert, other service",
+    "story": "Same root cause hits notification-worker. If you resolved scenario 2, the agent now recognises it, cites your fix, and pages the engineer who solved it.",
     "service": "notification-worker",
-    "title": "Emails failing: cannot resolve smtp.sendgrid.net",
-    "alert": "[FIRING] NotificationSendFailures severity=critical service=notification-worker failure_rate=22%",
-    "logs": "2026-12-16T19:31:02.551Z ERROR SmtpSender - send failed to=***@gmail.com\njava.net.UnknownHostException: smtp.sendgrid.net: Temporary failure in name resolution\n2026-12-16T19:31:07.880Z WARN  dial tcp: lookup smtp.sendgrid.net on 10.96.0.10:53: i/o timeout\nkube-system coredns pods: CPU throttling 38%"
+    "title": "Emails failing: TLS errors talking to smtp-relay",
+    "alert": "[FIRING] NotificationSendFailures severity=critical service=notification-worker failure_rate=100% since 2026-12-17T00:00Z",
+    "logs": "2026-12-17T00:00:03Z ERROR SmtpSender: handshake with smtp-relay.internal:465 failed: x509: certificate has expired or is not yet valid\ncert-manager: Certificate smtp-relay-mtls: Ready=False reason=Failed message=\"issuer vault-internal: permission denied (403)\"\n2026-12-17T00:00:04Z WARN  retry queue notifications.email depth=18211"
   },
   {
-    "key": "kafka",
-    "label": "4 · Kafka lag on notifications",
-    "story": "Memory knows the history: poison message, then a DLQ that cut time to resolve from 96 to 12 minutes, and that adding consumers is useless.",
-    "service": "notification-worker",
-    "title": "Consumer lag 900k on notifications.v2",
-    "alert": "[FIRING] KafkaConsumerLagHigh severity=critical group=notif-email topic=notifications.v2 lag=912044",
-    "logs": "2026-12-15T21:10:33.002Z ERROR NotifConsumer - failed to process record partition=3 offset=88123901\norg.apache.kafka.common.errors.SerializationException: Error deserializing Avro message for id 5120\n2026-12-15T21:10:33.540Z WARN  notifications.v2.dlq producer: send failed: TopicAuthorizationException: Not authorized to access topics: [notifications.v2.dlq]\n2026-12-15T21:09:58Z audit: ACL change by terraform run #8812 on cluster kafka-prod"
+    "key": "dbfailover",
+    "label": "4 · DB failover after a network blip",
+    "story": "Memory holds GitHub's 2018 outage: a 43-second partition, a cross-region promotion and unreplicated writes. The agent warns against blind fail-back and says to pause background jobs first.",
+    "service": "orders-db",
+    "title": "orders-db primary moved to us-west after 40s partition; writes slow, data mismatch",
+    "alert": "[FIRING] OrdersWriteLatency severity=critical service=orders-api p99_write=2.9s primary_region=us-west-2 expected=us-east-1",
+    "logs": "2026-12-16T14:02:11Z WARN  orchestrator: DeadMaster detected on orders-db-east-1 (unreachable 38s); promoting orders-db-west-2 (recovery-id 77812)\n2026-12-16T14:02:52Z INFO  network: link us-east-1 <-> core restored\n2026-12-16T14:03:30Z ERROR replication: orders-db-east-1 has 1 214 transactions not present on new primary (errant GTIDs)\n2026-12-16T14:05:00Z WARN  orders-api (us-east-1): cross-region write latency 2.7s, request queue growing\nwebhook-dispatcher: 41 022 events queued"
+  },
+  {
+    "key": "dnsempty",
+    "label": "5 · Internal endpoint resolves to nothing",
+    "story": "Memory holds AWS's October 2025 us-east-1 outage, where a DNS automation race emptied the DynamoDB record. The agent spots the same shape and warns about the retry storm that follows.",
+    "service": "session-store",
+    "title": "session-store.internal returns NXDOMAIN; logins failing everywhere",
+    "alert": "[FIRING] LoginFailureRate severity=critical service=auth-api failure_rate=88% dependency=session-store.internal",
+    "logs": "2026-12-16T16:40:02Z ERROR auth-api: dial tcp: lookup session-store.internal on 10.0.0.2:53: no such host\n2026-12-16T16:39:51Z INFO  dns-sync[az-b]: applied plan 88213 for session-store.internal (generation stale, started 16:31)\n2026-12-16T16:39:52Z INFO  dns-sync[az-a]: cleanup removed plans older than 88290\nroute53: session-store.internal record set has 0 values\n2026-12-16T16:41:10Z WARN  auth-api: retry queue 240k, connection pool to session-store saturated by retries"
   }
 ]

@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .local_memory.json
 .venv/
+video/build/
+video/out/
