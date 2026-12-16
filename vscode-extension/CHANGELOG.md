@@ -23,3 +23,7 @@
 
 - On save, checks the file you just saved first (big unrelated changes no longer hide it)
 - Shows "DejaVu is checking..." and the result in the status bar
+
+## 0.2.3
+
+- If the server cannot read your repository (for example, it is private on GitHub), the sidebar and a popup say why instead of showing 0 bugs
