@@ -171,4 +171,4 @@ Path to adoption: a PagerDuty or Opsgenie webhook opens incidents automatically,
 - Ingest alerts from PagerDuty/Alertmanager webhooks and post briefs to Slack
 - Per-team banks with a shared org-wide bank for platform incidents
 - Hindsight mental models: a living "payments-db failure modes" page that refreshes as incidents land
-- Track MTTR before and after DejaVu as the headline metric
+- Track MTTR before and after DejaVu as the headline metric.
