@@ -11,31 +11,40 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 
 # (start, end, chrome_tabs_visible, email_visible): source times in seconds, cut on word boundaries
 SEGMENTS = [
-    (1.45, 2.55, True, True),      # "Hello everyone"
-    (4.62, 9.70, True, True),      # "we have created a VS Code extension, ... your project's bug memory"
-    (10.00, 28.70, True, False),   # what it does: tells what worked last time, tracks commits
-    (62.40, 92.80, True, False),   # why it matters for AI agents: they lose context
-    (117.60, 124.90, False, False),  # installed; asks to connect this folder
-    (125.10, 153.10, False, False),  # connects, learns from the commits
-    (206.80, 231.20, True, False),   # Hindsight memory keeps what it learns
-    (274.00, 294.10, False, False),  # demo: change the format from CommonJS
-    (299.90, 329.50, False, False),  # DejaVu recognises the old bug; fix like last time
-    (331.10, 363.70, False, False),  # it found the earlier fix; now, Antigravity
-    (395.60, 405.60, False, False),  # installed in Antigravity
-    (472.20, 491.70, False, False),  # ask Antigravity: is DejaVu connected?
-    (517.10, 525.80, False, False),  # MCP server connected; ask it to make changes
-    (637.20, 656.10, False, False),  # Antigravity used DejaVu: checked past bugs before editing
-    (708.00, 731.20, False, False),  # honest limit: new bugs; repeats are fixed fast
-    (807.50, 824.20, True, True),    # Hindsight memory; thank you
+    # (start, end, chrome_tabs_visible, email_visible, speed): speed > 1 = a silent wait, sped up
+    (1.45, 2.55, True, True, 1),       # "Hello everyone"
+    (4.62, 9.70, True, True, 1),       # "we have created a VS Code extension, ... your project's bug memory"
+    (10.00, 22.10, True, True, 1),    # what it does: tells what worked last time
+    (62.40, 92.80, True, True, 1),    # why it matters for AI agents: they lose context
+    (105.00, 111.90, True, True, 1),  # "let's just install this extension"
+    (111.90, 117.60, False, False, 4),   # installing (silent, sped up)
+    (117.60, 153.10, False, False, 1),   # installed; connect to this folder; learns from the commits
+    (206.80, 231.20, True, False, 1),    # Hindsight memory keeps what it learns
+    (274.00, 280.60, False, False, 1),   # "for the demo purpose ..."
+    (286.50, 294.10, False, False, 1),   # change the format from CommonJS to ES
+    (299.90, 315.10, False, False, 1),   # DejaVu recognises the old bug
+    (321.10, 329.50, False, False, 1),   # fix like last time
+    (331.10, 336.70, False, False, 1),   # it went through my earlier commits
+    (348.10, 377.10, False, False, 1),   # suggested the fix; now Antigravity: open extensions, upload the VSIX
+    (377.10, 385.70, False, False, 4),   # picking the file (silent, sped up)
+    (385.70, 392.80, False, False, 1),   # Antigravity installs it
+    (392.80, 395.70, False, False, 6),   # (silent)
+    (395.70, 405.60, False, False, 1),   # installed in Antigravity
+    (449.70, 491.70, False, False, 1),   # connect the repo in Antigravity; it learns; "is DejaVu connected?"
+    (517.10, 525.80, False, False, 1),   # MCP server connected; ask it to make changes
+    (637.20, 656.10, False, False, 1),   # Antigravity used DejaVu: checked past bugs before editing
+    (708.00, 714.40, False, False, 1),   # honest limit: new bugs
+    (725.50, 731.20, False, False, 1),   # repeats are fixed fast
+    (819.20, 824.20, True, True, 1),     # thank you
 ]
 FADE = 0.06
 
 
 def main():
     parts = []
-    for i, (a, b, tabs, email) in enumerate(SEGMENTS):
-        d = b - a
-        v = f"[0:v]trim={a}:{b},setpts=PTS-STARTPTS,fps=30,scale=1920:1080"
+    for i, (a, b, tabs, email, speed) in enumerate(SEGMENTS):
+        d = (b - a) / speed
+        v = f"[0:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{speed},fps=30,scale=1920:1080"
         boxes = []
         if tabs:
             boxes.append((0, 0, 1560, 48))     # browser tab strip
@@ -50,7 +59,10 @@ def main():
             cur = f"v{i}b{j}"
         chain.append(f"[{cur}]null[v{i}]")
         parts.append(";".join(chain))
-        parts.append(f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d={FADE},afade=t=out:st={d - FADE:.3f}:d={FADE}[a{i}]")
+        if speed == 1:
+            parts.append(f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d={FADE},afade=t=out:st={d - FADE:.3f}:d={FADE}[a{i}]")
+        else:  # a silent wait: keep it quiet while the picture plays faster
+            parts.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{d:.3f},aformat=sample_fmts=fltp[a{i}]")
     n = len(SEGMENTS)
     parts.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac]")
     # clean up and lift the voice: cut rumble, gentle noise reduction, level to YouTube loudness
@@ -59,7 +71,7 @@ def main():
            "-map", "[vc]", "-map", "[ao]", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", OUT]
     subprocess.run(cmd, check=True)
-    print("total", round(sum(b - a for a, b, *_ in SEGMENTS), 1), "s ->", OUT)
+    print("total", round(sum((b - a) / sp for a, b, _, _, sp in SEGMENTS), 1), "s ->", OUT)
 
 
 main()
