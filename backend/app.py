@@ -389,6 +389,11 @@ app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 @app.get("/")
 def landing():
+    return FileResponse(FRONTEND / "site" / "index.html")
+
+
+@app.get("/overview")
+def overview():
     return FileResponse(FRONTEND / "landing.html")
 
 

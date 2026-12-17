@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DejaVu — Same bug. New commit.</title>
+  <meta
+    name="description"
+    content="DejaVu spots bugs you've fixed before and shows you the original fix as you code. VS Code extension with MCP tools for AI agents."
+  />
+  <link rel="icon" type="image/svg+xml" href="/static/site/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/site/styles.css" />
+</head>
+<body>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Navbar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <img src="/static/site/favicon.svg" alt="DejaVu" />
+        <span>DejaVu</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#workflows">How it works</a>
+        <a href="#mcp">Integrations</a>
+        <a href="#reference">Docs</a>
+        <a href="/app">Web app</a>
+        <a href="/overview">Proof</a>
+      </nav>
+      <div class="topbar-actions">
+        <a
+          href="https://marketplace.visualstudio.com/items?itemName=NagulaVSSAbhijith.dejavu-oncall"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="marketplace-link"
+        >
+          Marketplace ↗
+        </a>
+        <a href="vscode:extension/NagulaVSSAbhijith.dejavu-oncall" class="nav-install-pill">
+          Install
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-main">
+          <div>
+            <div class="hero-kicker">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="6" y1="3" x2="6" y2="15"></line>
+                <circle cx="18" cy="6" r="3"></circle>
+                <circle cx="6" cy="18" r="3"></circle>
+                <path d="M18 9a9 9 0 0 1-9 9"></path>
+              </svg>
+              <span>DEJAVU FOR VS CODE</span>
+            </div>
+
+            <h1>
+              <span>Same bug.</span>
+              <span class="line-gold">New commit.</span>
+            </h1>
+
+            <p class="hero-sub">
+              DejaVu spots bugs you've fixed before and shows you the original fix as you code.
+            </p>
+
+            <div class="hero-actions">
+              <a href="vscode:extension/NagulaVSSAbhijith.dejavu-oncall" class="btn btn-gold">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M17.58 2.09a1.5 1.5 0 0 1 2.09 1.38v17.06a1.5 1.5 0 0 1-2.09 1.38l-11.2-4.8-3.44 2.68a1 1 0 0 1-1.3-.08l-.96-.96a1 1 0 0 1-.05-1.36L4.9 12 .63 6.59a1 1 0 0 1 .05-1.36l.96-.96a1 1 0 0 1 1.3-.08l3.44 2.68 11.2-4.78Zm-.58 4.41L9.5 12l7.5 5.5v-11Z"/>
+                </svg>
+                Install in VS Code
+              </a>
+              <button type="button" class="btn btn-play" id="see-in-action-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon>
+                </svg>
+                See it in action
+              </button>
+            </div>
+
+            <div class="hero-meta">Free • Bring your own API key • <a href="/app" style="color:var(--gold);">Try the web app →</a></div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="beetle-wrap">
+              <svg class="crosshair ch-1" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+                <line x1="8" y1="0" x2="8" y2="16"></line><line x1="0" y1="8" x2="16" y2="8"></line>
+              </svg>
+              <svg class="crosshair ch-2" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+                <line x1="8" y1="0" x2="8" y2="16"></line><line x1="0" y1="8" x2="16" y2="8"></line>
+              </svg>
+              <svg class="crosshair ch-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+                <line x1="8" y1="0" x2="8" y2="16"></line><line x1="0" y1="8" x2="16" y2="8"></line>
+              </svg>
+
+              <div class="fig-callout">
+                FIG.018 /<br />RECURRING BUG
+              </div>
+
+              <img
+                src="/static/site/assets/hero-bug.jpg"
+                alt="Golden etched beetle illustration symbolizing recurring bugs remembered by DejaVu"
+                class="beetle-img"
+              />
+
+              <button type="button" class="seen-card" id="seen-card-btn">
+                <img src="/static/site/favicon.svg" alt="" />
+                <div style="text-align:left;">
+                  <strong>Seen before in session.ts</strong>
+                  <span>Fix found in a84f19c</span>
+                </div>
+                <span class="seen-arrow">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Split Code Diff Dock -->
+        <div class="diff-dock" id="diff-dock">
+          <div class="diff-dock-grid">
+            <div class="dock-pane-left">
+              <div class="dock-header">
+                <div class="dock-tabs">
+                  <span class="dock-tab">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                      <polyline points="13 2 13 9 20 9"/>
+                    </svg>
+                    session.ts ×
+                  </span>
+                  <span class="dock-branch">main ▾</span>
+                </div>
+              </div>
+              <div class="dock-code">
+                <div class="code-line"><span class="ln">41</span><span><span class="kw">export async function</span> <span class="fn">validateSession</span>(token: <span class="tp">string</span>) {</span></div>
+                <div class="code-line"><span class="ln">42</span><span>  <span class="kw">if</span> (!token) <span class="kw">throw new</span> <span class="tp">Error</span>(<span class="str">"Missing token"</span>)</span></div>
+                <div class="code-line hl-warn" id="dock-line-43"><span class="ln">43</span><span id="dock-code-43"><span class="kw">return</span> <span class="fn">verifyJwt</span>(token)</span></div>
+                <div class="code-line"><span class="ln">44</span><span>}</span></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="dock-header">
+                <span class="dock-tab">
+                  <img src="/static/site/favicon.svg" alt="" style="width:16px;height:16px;border-radius:4px;" />
+                  Previous fix
+                </span>
+                <span style="color:var(--text-muted);">•••</span>
+              </div>
+              <div class="dock-code">
+                <div class="diff-line-del">- &nbsp;return verifyJwt(token)</div>
+                <div class="diff-line-add">+ &nbsp;return await checkRevocation(token)</div>
+                <div class="dock-apply-row">
+                  <span id="dock-fix-status" style="font-family:var(--font-sans);font-size:0.76rem;color:var(--text-muted);">
+                    Side-by-side preview • Nothing changes until Apply
+                  </span>
+                  <button type="button" class="mini-gold-btn" id="dock-apply-btn">Apply Fix</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLI Install Bar -->
+        <div class="cli-bar">
+          <div class="cli-tabs" role="tablist">
+            <button class="cli-tab active" data-cli="vscode" role="tab">VS Code</button>
+            <button class="cli-tab" data-cli="quickopen" role="tab">Quick Open</button>
+            <button class="cli-tab" data-cli="cursor" role="tab">Cursor</button>
+            <button class="cli-tab" data-cli="windsurf" role="tab">Windsurf</button>
+          </div>
+          <div class="cli-cmd-wrap">
+            <code id="cli-cmd-text">code --install-extension NagulaVSSAbhijith.dejavu-oncall</code>
+            <button class="copy-pill" data-copy-target="cli-cmd-text">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Commit Memory Timeline -->
+    <section class="section" id="memory">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Bug Memory Timeline</div>
+            <h2>Trace how DejaVu recalls a fix.</h2>
+          </div>
+          <p>Click any past commit to inspect what broke, why it happened, and how DejaVu catches it today.</p>
+        </div>
+
+        <div class="timeline-grid" role="tablist">
+          <button class="timeline-node active" data-commit="a84f19c" role="tab">
+            <div class="tl-hash"><span>a84f19c</span><span>Auth</span></div>
+            <div class="tl-title">Revoked JWT refresh</div>
+          </button>
+          <button class="timeline-node" data-commit="c31e0b2" role="tab">
+            <div class="tl-hash"><span>c31e0b2</span><span>Database</span></div>
+            <div class="tl-title">Undefined pool in tests</div>
+          </button>
+          <button class="timeline-node" data-commit="7f02e11" role="tab">
+            <div class="tl-hash"><span>7f02e11</span><span>Worker</span></div>
+            <div class="tl-title">Retry storm without jitter</div>
+          </button>
+          <button class="timeline-node" data-commit="e49b10d" role="tab">
+            <div class="tl-hash"><span>e49b10d</span><span>Billing</span></div>
+            <div class="tl-title">Webhook signature mismatch</div>
+          </button>
+        </div>
+
+        <div class="memory-detail">
+          <div class="mem-col">
+            <h4>What Broke &amp; Why</h4>
+            <p id="tl-cause">verifyJwt() was called as a fallback when Redis cache missed, allowing revoked tokens to refresh sessions.</p>
+            <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-muted);">
+              File: <span id="tl-file" style="color:var(--text);">src/auth/session.ts</span>
+            </div>
+          </div>
+          <div class="mem-col">
+            <h4>How It Was Fixed &amp; Recalled Today</h4>
+            <p id="tl-fix-desc">Added explicit checkRevocation(token) before returning session. DejaVu flags any fallback to verifyJwt() without revocation.</p>
+            <div class="diff-line-del" id="tl-del">- return verifyJwt(token)</div>
+            <div class="diff-line-add" id="tl-add">+ return await checkRevocation(token)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Workflows -->
+    <section class="section" id="workflows">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">How It Works</div>
+            <h2>Built for every moment a bug returns.</h2>
+          </div>
+          <p>
+            Everything appears in the DejaVu sidebar: early warnings, bugs learned, and recent commits.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="spotlight-card span-7">
+            <div>
+              <div class="bento-label">01 / On Save &amp; Suggest a Fix</div>
+              <h3>Yellow squiggles and side-by-side fixes you control</h3>
+              <p>
+                When you save, DejaVu compares uncommitted changes with past bugs (at most every 30 s).
+                A repeating line gets a yellow squiggle and lightbulb: <em>Fix it like last time</em>.
+                Run <code>DejaVu: Suggest a Fix</code> to preview a diff—nothing changes until you click <strong>Apply</strong>, and it never commits.
+              </p>
+            </div>
+            <div class="bento-preview">
+              <div class="diff-line-del">- return verifyJwt(token)</div>
+              <div class="diff-line-add" style="margin-bottom:0;">+ return await checkRevocation(token)</div>
+            </div>
+          </article>
+
+          <article class="spotlight-card span-5">
+            <div>
+              <div class="bento-label">02 / Commit Warnings</div>
+              <h3>Warns before you release</h3>
+              <p>
+                Open a git repository and DejaVu reads its history—learning what broke, why, and how it was fixed. New commits are picked up as you make them, warning you if a change repeats an old bug.
+              </p>
+            </div>
+            <div class="bento-preview">
+              <div style="color:var(--gold);margin-bottom:4px;">Warning: Similar to past bug #19</div>
+              <div style="color:var(--text-secondary);">Retry loop lacks backoff jitter in queue.ts</div>
+            </div>
+          </article>
+
+          <article class="spotlight-card span-6">
+            <div>
+              <div class="bento-label">03 / Terminal &amp; Editor Errors</div>
+              <h3>Answers "what broke?" with zero copy &amp; paste</h3>
+              <p>
+                When a terminal command like <code>npm test</code> fails, DejaVu offers to explain it. Or select an error in the editor or terminal, right-click, and choose <strong>Ask About This Error</strong> to see the matching past bug, likely commit, what to do, and what not to try.
+              </p>
+            </div>
+            <div class="bento-preview">
+              <div style="color:var(--red);">FAIL tests/api.test.ts — Cannot read 'pool' of undefined</div>
+              <div style="color:var(--text-secondary);margin-top:4px;">Match: Bug #42 • Likely commit: c31e0b2 • Call initPool() first.</div>
+            </div>
+          </article>
+
+          <article class="spotlight-card span-6">
+            <div>
+              <div class="bento-label">04 / Risky Files &amp; Continuous Learning</div>
+              <h3>File history notes + gets smarter as you fix</h3>
+              <p>
+                Files where bugs were fixed before show a clickable note at the top: <em>"2 past bugs fixed in this file"</em>. And when you fix something new, save it from the answer panel so DejaVu knows it next time.
+              </p>
+            </div>
+            <div class="bento-preview">
+              <div style="color:var(--gold);">2 past bugs fixed in this file — Click to inspect</div>
+              <div style="color:var(--green);margin-top:4px;">+ Saved new fix to project memory</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Setup -->
+    <section class="section" id="setup">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Setup</div>
+            <h2>Two-minute setup.</h2>
+          </div>
+          <div class="setup-switch" role="tablist">
+            <button class="setup-btn active" data-mode="hosted">Hosted Server</button>
+            <button class="setup-btn" data-mode="local">Self-Hosted Server</button>
+          </div>
+        </div>
+
+        <div class="setup-grid active" id="setup-hosted">
+          <div class="setup-step">
+            <div class="step-idx">STEP 01</div>
+            <h3>Install &amp; open a git repo</h3>
+            <p>Install the extension in VS Code and open any git repository.</p>
+            <div class="cmd-snippet">code --install-extension NagulaVSSAbhijith.dejavu-oncall</div>
+          </div>
+          <div class="setup-step">
+            <div class="step-idx">STEP 02</div>
+            <h3>Run DejaVu: Set Up</h3>
+            <p>
+              Provide <strong>GitHub</strong> (OAuth or a read-only token scoped to chosen repos) and your <strong>AI key</strong> (DeepSeek, OpenAI, Groq, OpenRouter, or any OpenAI-compatible API).
+            </p>
+          </div>
+          <div class="setup-step">
+            <div class="step-idx">STEP 03</div>
+            <h3>Connect once &amp; learn</h3>
+            <p>
+              DejaVu asks once before connecting the repository, then reads its commit history into your isolated GitHub workspace.
+            </p>
+          </div>
+        </div>
+
+        <div class="setup-grid" id="setup-local">
+          <div class="setup-step">
+            <div class="step-idx">STEP 01</div>
+            <h3>Start your own server</h3>
+            <p>Run the backend locally. A local server can read local folders and uses keys from its own <code>.env</code>.</p>
+            <div class="cmd-snippet">uvicorn backend.app:app --port 8000</div>
+          </div>
+          <div class="setup-step">
+            <div class="step-idx">STEP 02</div>
+            <h3>Set DejaVu: Server Url</h3>
+            <p>Update <code>dejavu.serverUrl</code> in VS Code settings to point to your local instance.</p>
+            <div class="cmd-snippet">http://localhost:8000</div>
+          </div>
+          <div class="setup-step">
+            <div class="step-idx">STEP 03</div>
+            <h3>Team access token (optional)</h3>
+            <p>If a team server gives you its access token, run <code>DejaVu: Set Server Access Token</code> instead of your own keys.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Agent MCP -->
+    <section class="section" id="mcp">
+      <div class="container mcp-layout">
+        <div>
+          <div class="section-eyebrow">Integrations</div>
+          <h2 style="margin:0 0 14px;font-size:clamp(1.85rem,3vw,2.4rem);letter-spacing:-0.035em;line-height:1.1;">
+            Works with your AI agent.
+          </h2>
+          <p style="color:var(--text-secondary);margin:0 0 16px;">
+            After <code>DejaVu: Set Up</code>, run <code>DejaVu: Add to AI Agent</code> (or click <strong>✨</strong> in the sidebar) to connect <strong>Antigravity, Cursor, Windsurf, or Claude Code</strong> using this editor's own runtime—nothing else needs installing.
+          </p>
+          <p style="color:var(--text-secondary);margin:0 0 20px;">
+            In VS Code agent mode, keys are read from secret storage each time with nothing written to disk. For external agents, DejaVu asks first and lets you remove keys anytime via <code>DejaVu: Remove from AI Agents</code>.
+          </p>
+
+          <div class="cli-bar" style="margin-top:0;">
+            <code id="mcp-prompt">Use DejaVu to learn this repository.</code>
+            <button class="copy-pill" data-copy-target="mcp-prompt">Copy prompt</button>
+          </div>
+        </div>
+
+        <div class="mcp-tools">
+          <div class="mcp-tool">
+            <code>dejavu_past_bugs_in_file</code>
+            <span>Inspect bug history before editing a file.</span>
+          </div>
+          <div class="mcp-tool">
+            <code>dejavu_check_changes</code>
+            <span>Check agent edits against past bugs.</span>
+          </div>
+          <div class="mcp-tool">
+            <code>dejavu_ask</code>
+            <span>Match errors to known causes and fixes.</span>
+          </div>
+          <div class="mcp-tool">
+            <code>dejavu_remember_fix</code>
+            <span>Save each newly resolved bug to memory.</span>
+          </div>
+          <div class="mcp-tool">
+            <code>dejavu_learn_repo</code>
+            <span>Index commit history for the repository.</span>
+          </div>
+          <div class="mcp-tool">
+            <code>dejavu_insights</code>
+            <span>Surface bug patterns and hotspot files.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="section" id="privacy">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Privacy</div>
+            <h2>Private by architecture.</h2>
+          </div>
+          <p>Your keys are held in memory only, never saved to disk or logs.</p>
+        </div>
+
+        <div class="privacy-list">
+          <div class="privacy-item">
+            <h4>Secret Storage + Memory Only</h4>
+            <p>Keys stay in VS Code SecretStorage, travel over HTTPS, and are held in server memory only—never saved to disk or logs.</p>
+          </div>
+          <div class="privacy-item">
+            <h4>Isolated Workspace</h4>
+            <p>Your GitHub sign-in gives you a private workspace; your repos and learned bugs are never shown to anyone else.</p>
+          </div>
+          <div class="privacy-item">
+            <h4>Consent First</h4>
+            <p>Nothing is sent before you agree to connect. Reads commit messages, changed file lists, and small diff excerpts.</p>
+          </div>
+          <div class="privacy-item">
+            <h4>Never Touches Git</h4>
+            <p>Code changes only when you click <strong>Apply</strong> on a suggested fix. DejaVu never commits or alters git history.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings & Commands -->
+    <section class="section" id="reference">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Docs &amp; Reference</div>
+            <h2>Settings &amp; Commands</h2>
+          </div>
+          <p>Filter all extension settings and Command Palette actions.</p>
+        </div>
+
+        <div class="ref-controls">
+          <div class="ref-tabs" role="tablist">
+            <button class="ref-tab active" data-ref="settings">Settings (9)</button>
+            <button class="ref-tab" data-ref="commands">Commands (13)</button>
+          </div>
+          <input
+            type="search"
+            id="ref-search"
+            class="ref-search"
+            placeholder="Filter settings or commands..."
+            aria-label="Filter settings or commands"
+          />
+        </div>
+
+        <div class="ref-pane active" id="ref-settings">
+          <div class="table-box">
+            <table>
+              <thead>
+                <tr>
+                  <th>Setting</th>
+                  <th>Default</th>
+                  <th>What it does</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>dejavu.serverUrl</code></td><td><code>https://dejavu.abhijith71.dev</code></td><td>Address of your DejaVu server (use <code>http://localhost:8000</code> for your own)</td></tr>
+                <tr><td><code>dejavu.ai.baseUrl</code></td><td><code>https://api.deepseek.com</code></td><td>Your AI provider's OpenAI-compatible address (set by <code>DejaVu: Set Up</code>)</td></tr>
+                <tr><td><code>dejavu.ai.model</code></td><td><code>deepseek-chat</code></td><td>The AI model used with your key</td></tr>
+                <tr><td><code>dejavu.autoConnect</code></td><td><code>ask</code></td><td><code>ask</code> once per repo, connect <code>always</code>, or <code>never</code> (connect manually)</td></tr>
+                <tr><td><code>dejavu.commitsToRead</code></td><td><code>30</code></td><td>Past commits to read when a repo is first connected</td></tr>
+                <tr><td><code>dejavu.pollSeconds</code></td><td><code>60</code></td><td>How often to check for new warnings</td></tr>
+                <tr><td><code>dejavu.checkChangesOnSave</code></td><td><code>true</code></td><td>Check uncommitted changes against past bugs when you save (at most every 30 s)</td></tr>
+                <tr><td><code>dejavu.showPastBugsInFiles</code></td><td><code>true</code></td><td>Note at the top of files where bugs were fixed before</td></tr>
+                <tr><td><code>dejavu.offerHelpOnFailedCommand</code></td><td><code>true</code></td><td>Offer help when a terminal command fails</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="ref-pane" id="ref-commands">
+          <div class="cmd-list">
+            <div class="cmd-row"><code>DejaVu: Ask About This Error</code><button class="copy-pill" data-copy-text="DejaVu: Ask About This Error">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Ask About Terminal Selection</code><button class="copy-pill" data-copy-text="DejaVu: Ask About Terminal Selection">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Check My Changes Against Past Bugs</code><button class="copy-pill" data-copy-text="DejaVu: Check My Changes Against Past Bugs">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Suggest a Fix</code><button class="copy-pill" data-copy-text="DejaVu: Suggest a Fix">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Connect This Repository</code><button class="copy-pill" data-copy-text="DejaVu: Connect This Repository">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Disconnect This Repository</code><button class="copy-pill" data-copy-text="DejaVu: Disconnect This Repository">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Check for New Commits</code><button class="copy-pill" data-copy-text="DejaVu: Check for New Commits">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Open Web App</code><button class="copy-pill" data-copy-text="DejaVu: Open Web App">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Set Up</code><button class="copy-pill" data-copy-text="DejaVu: Set Up">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Remove My Keys</code><button class="copy-pill" data-copy-text="DejaVu: Remove My Keys">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Set Server Access Token</code><button class="copy-pill" data-copy-text="DejaVu: Set Server Access Token">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Add to AI Agent</code><button class="copy-pill" data-copy-text="DejaVu: Add to AI Agent">Copy</button></div>
+            <div class="cmd-row"><code>DejaVu: Remove from AI Agents</code><button class="copy-pill" data-copy-text="DejaVu: Remove from AI Agents">Copy</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="section" style="padding-top: 24px; border-top: none;">
+      <div class="container">
+        <div class="bottom-cta">
+          <div>
+            <h2>Install DejaVu in VS Code</h2>
+            <p>Stop re-debugging the same issues. Connect your repository in under two minutes.</p>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="vscode:extension/NagulaVSSAbhijith.dejavu-oncall" class="btn btn-gold">
+              Install Extension
+            </a>
+            <a
+              href="https://marketplace.visualstudio.com/items?itemName=NagulaVSSAbhijith.dejavu-oncall"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-play"
+            >
+              VS Code Marketplace
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div class="brand">
+        <img src="/static/site/favicon.svg" alt="DejaVu" />
+        <span>DejaVu: Your Project's Bug Memory</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://marketplace.visualstudio.com/items?itemName=NagulaVSSAbhijith.dejavu-oncall" target="_blank" rel="noopener noreferrer">Marketplace</a>
+        <a href="#setup">Setup</a>
+        <a href="#mcp">Integrations</a>
+        <a href="#privacy">Privacy</a>
+      </div>
+      <span>Nagula V S S Abhijith</span>
+    </div>
+  </footer>
+
+  <!-- GSAP & ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="/static/site/app.js" defer></script>
+</body>
+</html>
