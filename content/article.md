@@ -1,10 +1,10 @@
-# My Debugging Agent Was Confidently Wrong Until It Had Hindsight
+# Our Debugging Agent Was Confidently Wrong Until It Had Hindsight
 
-I asked an LLM why my Electron app crashed on launch. It answered with 85% confidence. It was wrong. I had fixed that exact crash a few weeks earlier. The fix was sitting in my git history, with a commit message that explained it. The model just had no way to know.
+We asked an LLM why our Electron app crashed on launch. It answered with 85% confidence. It was wrong. We had fixed that exact crash a few weeks earlier. The fix was sitting in our git history, with a commit message that explained it. The model just had no way to know.
 
 Most bugs in a real codebase aren't new. They're regressions: someone re-enables a setting a fix turned off, or copies a pattern that broke last quarter. The knowledge that would prevent them already exists in commit messages and postmortems. It just isn't anywhere the next person, or the next model call, can see it.
 
-So I built **DejaVu**: an agent that reads a repository's history, remembers every bug the team fixed, and uses that memory while you code. The memory layer is [Hindsight, an open-source agent memory system](https://github.com/vectorize-io/hindsight), and most of the interesting decisions came from figuring out what to store and when to recall it.
+So we built **DejaVu**: an agent that reads a repository's history, remembers every bug the team fixed, and uses that memory while you code. The memory layer is [Hindsight, an open-source agent memory system](https://github.com/vectorize-io/hindsight), and most of the interesting decisions came from figuring out what to store and when to recall it.
 
 ## What it does
 
@@ -22,9 +22,9 @@ The on-call memory can also start from real public postmortems (Cloudflare, AWS,
 
 ## The core problem: an agent without memory is fluent, not right
 
-I took nine real bugs from a whiteboard desktop app I maintain: an ESM/CommonJS crash on launch, a Postgres row-level-security policy that recursed infinitely, a seeding bug that created hundreds of duplicate folders, and so on. Then I wrote nine *new* problem reports. Eight describe one of those bugs in different words. One matches nothing.
+We took nine real bugs from a whiteboard desktop app we maintain: an ESM/CommonJS crash on launch, a Postgres row-level-security policy that recursed infinitely, a seeding bug that created hundreds of duplicate folders, and so on. Then we wrote nine *new* problem reports. Eight describe one of those bugs in different words. One matches nothing.
 
-I taught an empty Hindsight bank the bugs in stages (0, 3, 6, then all 9) and asked the same nine questions after each stage:
+We taught an empty Hindsight bank the bugs in stages (0, 3, 6, then all 9) and asked the same nine questions after each stage:
 
 | Bugs in memory | Questions answered with the right past fix | Average confidence |
 |---|---|---|
@@ -67,14 +67,14 @@ def retain(self, content: str, *, context: str, incident_id: str | None,
 Three details turned out to matter:
 
 - **`document_id` is the incident ID.** Re-reading a repo or re-seeding postmortems updates memories instead of duplicating them, so the server can restart and re-read history safely.
-- **`timestamp` is when the bug was fixed,** not when I ingested it, so Hindsight keeps "last week" and "two years ago" distinct.
-- **The bank has a mission and a disposition.** I create the bank with a retain mission that says "keep exact commands, config keys and error strings verbatim", and with high skepticism and literalism. Error strings are the best search keys in debugging. Paraphrasing `Named export 'BrowserWindow' not found` into "an import problem" destroys the signal. The [Hindsight docs](https://hindsight.vectorize.io/) cover these bank settings, and they were worth reading before writing any code.
+- **`timestamp` is when the bug was fixed,** not when we ingested it, so Hindsight keeps "last week" and "two years ago" distinct.
+- **The bank has a mission and a disposition.** We create the bank with a retain mission that says "keep exact commands, config keys and error strings verbatim", and with high skepticism and literalism. Error strings are the best search keys in debugging. Paraphrasing `Named export 'BrowserWindow' not found` into "an import problem" destroys the signal. The [Hindsight docs](https://hindsight.vectorize.io/) cover these bank settings, and they were worth reading before writing any code.
 
-For questions across the whole history, like "what keeps breaking in this service?", I use Hindsight's `reflect`, which reasons over the bank and cites incidents.
+For questions across the whole history, like "what keeps breaking in this service?", we use Hindsight's `reflect`, which reasons over the bank and cites incidents.
 
 ## Memory is the source of truth; the model is only the judge
 
-The early-warning check is where memory pays off most, and where I got burned first. When a new commit lands, DejaVu recalls the most similar past bugs, then asks the LLM whether this commit repeats one:
+The early-warning check is where memory pays off most, and where we got burned first. When a new commit lands, DejaVu recalls the most similar past bugs, then asks the LLM whether this commit repeats one:
 
 ```python
 mems = self.memory.recall(query, limit=10)
@@ -92,7 +92,7 @@ The prompt pushes the same way: sharing a file name or topic is not enough. The 
 
 ## Fixes you can trust: exact edits or nothing
 
-"Fix it like last time" sends the model three things: the current file, the past bug from memory, and the actual diff of the commit that fixed it. The model returns find-and-replace edits. I don't apply anything I can't locate exactly:
+"Fix it like last time" sends the model three things: the current file, the past bug from memory, and the actual diff of the commit that fixed it. The model returns find-and-replace edits. We don't apply anything we can't locate exactly:
 
 ```python
 count = by_path[path].count(find)
@@ -107,7 +107,7 @@ An edit whose target appears zero times or twice is rejected, and the user sees 
 
 ## What it looks like
 
-In my whiteboard app, I changed the Electron preload build from `format: 'cjs'` to `format: 'es'` and saved. About 20 seconds later, the line had a warning:
+In our whiteboard app, we changed the Electron preload build from `format: 'cjs'` to `format: 'es'` and saved. About 20 seconds later, the line had a warning:
 
 > **High risk:** the preload build's output format was switched from 'cjs' to 'es', so preload.cjs will contain ESM code. This repeats the earlier failure where Electron's main and preload were emitted as ESM instead of CommonJS.
 
@@ -119,15 +119,15 @@ Without memory, the same diff gets a generic "consider testing your build config
 
 ## Lessons
 
-**1. Store decisions, not documents.** I don't retain raw commit messages. Each fix is rewritten into one narrative: symptom, exact error, root cause, what worked, what failed, files touched. A query like "app crashes on launch" has to land on the right bug even when the original commit said "fix desktop launch, sync and RLS". The write path deserves as much design as the read path.
+**1. Store decisions, not documents.** We don't retain raw commit messages. Each fix is rewritten into one narrative: symptom, exact error, root cause, what worked, what failed, files touched. A query like "app crashes on launch" has to land on the right bug even when the original commit said "fix desktop launch, sync and RLS". The write path deserves as much design as the read path.
 
 **2. Let memory veto the model.** Anything the LLM claims about the past should be checked against what recall actually returned. The `if i in past` filter turned a flaky feature into a dependable one.
 
-**3. Precision beats volume.** My first per-file view ("N past bugs fixed in this file") was wrong: one commit fixed ten bugs across 26 files, so every file claimed all ten. Now each fix records only the files *its* change touched. Similarly, a working tree with 34 changed files blew past the diff budget and cut off the file I had just saved; now the saved file is checked first.
+**3. Precision beats volume.** Our first per-file view ("N past bugs fixed in this file") was wrong: one commit fixed ten bugs across 26 files, so every file claimed all ten. Now each fix records only the files *its* change touched. Similarly, a working tree with 34 changed files blew past the diff budget and cut off the file we had just saved; now the saved file is checked first.
 
 **4. "I haven't seen this" is a feature.** The best result of the learning-curve test wasn't 8/8. It was the new problem being called new at every stage.
 
-**5. Watch your client's threading model.** The Hindsight Python client drives aiohttp on an event loop bound to the thread that created it. FastAPI runs handlers on a thread pool, so I got "Timeout context manager should be used inside a task" errors. A tiny proxy that runs every memory call on one dedicated thread fixed it.
+**5. Watch your client's threading model.** The Hindsight Python client drives aiohttp on an event loop bound to the thread that created it. FastAPI runs handlers on a thread pool, so we got "Timeout context manager should be used inside a task" errors. A tiny proxy that runs every memory call on one dedicated thread fixed it.
 
 
 ## Why this matters
