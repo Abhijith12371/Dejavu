@@ -11,28 +11,38 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 
 # (start, end, chrome_tabs_visible, email_visible): source times in seconds, cut on word boundaries
 SEGMENTS = [
-    # (start, end, chrome_tabs_visible, email_visible, speed): speed > 1 = a silent wait, sped up
+    # (start, end, chrome_tabs_visible, email_visible, speed): speed > 1 = a silent stretch, sped up
     (1.45, 2.55, True, True, 1),       # "Hello everyone"
     (4.62, 9.70, True, True, 1),       # "we have created a VS Code extension, ... your project's bug memory"
-    (10.00, 22.10, True, True, 1),    # what it does: tells what worked last time
-    (62.40, 92.80, True, True, 1),    # why it matters for AI agents: they lose context
-    (105.00, 111.90, True, True, 1),  # "let's just install this extension"
+    (10.00, 22.10, True, True, 1),     # what it does: tells what worked last time
+    (62.40, 92.80, True, True, 1),     # why it matters for AI agents: they lose context
+    (105.00, 111.90, True, True, 1),   # "let's just install this extension"
     (111.90, 117.60, False, False, 4),   # installing (silent, sped up)
-    (117.60, 153.10, False, False, 1),   # installed; connect to this folder; learns from the commits
-    (206.80, 231.20, True, False, 1),    # Hindsight memory keeps what it learns
+    (117.60, 127.00, False, False, 1),   # installed; click Connect
+    (128.70, 153.10, False, False, 1),   # connected; learns from the commits
+    (206.80, 215.00, True, False, 1),    # Hindsight memory keeps what it learns
     (274.00, 280.60, False, False, 1),   # "for the demo purpose ..."
     (286.50, 294.10, False, False, 1),   # change the format from CommonJS to ES
     (299.90, 315.10, False, False, 1),   # DejaVu recognises the old bug
     (321.10, 329.50, False, False, 1),   # fix like last time
     (331.10, 336.70, False, False, 1),   # it went through my earlier commits
-    (348.10, 377.10, False, False, 1),   # suggested the fix; now Antigravity: open extensions, upload the VSIX
+    (348.10, 363.20, False, False, 1),   # suggested the fix; now Antigravity: go to extensions
+    (368.10, 371.50, False, False, 1),   # "here I can upload it as a VSIX"
+    (371.50, 375.50, False, False, 4),   # (silent)
+    (375.50, 377.10, False, False, 1),   # "let me just upload it"
     (377.10, 385.70, False, False, 4),   # picking the file (silent, sped up)
-    (385.70, 392.80, False, False, 1),   # Antigravity installs it
+    (387.85, 392.80, False, False, 1),   # Antigravity installs it
     (392.80, 395.70, False, False, 6),   # (silent)
     (395.70, 405.60, False, False, 1),   # installed in Antigravity
-    (449.70, 491.70, False, False, 1),   # connect the repo in Antigravity; it learns; "is DejaVu connected?"
-    (517.10, 525.80, False, False, 1),   # MCP server connected; ask it to make changes
-    (637.20, 656.10, False, False, 1),   # Antigravity used DejaVu: checked past bugs before editing
+    (449.70, 455.90, False, False, 1),   # connect the repo in Antigravity
+    (472.20, 491.70, False, False, 1),   # "is DejaVu connected?"
+    (517.10, 537.20, False, False, 1),   # MCP server connected; the prompt: "update the website ..."
+    (539.50, 544.60, False, False, 1),   # "... and it will help if needed"
+    (544.60, 637.20, False, False, 12),  # Antigravity working, using DejaVu (sped up)
+    (637.20, 656.10, False, False, 1),   # what it changed; checked past bugs before editing
+    (666.70, 669.40, False, False, 1),   # "let us see what DejaVu has done"
+    (694.60, 704.40, True, False, 1),    # the updated website
+    (704.40, 708.00, True, False, 3),    # (silent)
     (708.00, 714.40, False, False, 1),   # honest limit: new bugs
     (725.50, 731.20, False, False, 1),   # repeats are fixed fast
     (819.20, 824.20, True, True, 1),     # thank you
@@ -50,6 +60,9 @@ def main():
             boxes.append((0, 0, 1560, 48))     # browser tab strip
         if email:
             boxes.append((960, 112, 400, 44))  # signed-in email in the Marketplace header
+        if speed >= 8:  # tell viewers this part is fast-forwarded
+            v += (",drawtext=fontfile='C\\:/Windows/Fonts/arialbd.ttf':text='Antigravity working  >>  sped up {}x':"
+                  "fontsize=44:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=18:x=(w-tw)/2:y=h-140").format(speed)
         v += f"[v{i}base]"
         chain = [v]
         cur = f"v{i}base"
