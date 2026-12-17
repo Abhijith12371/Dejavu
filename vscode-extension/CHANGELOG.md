@@ -17,7 +17,7 @@
 
 ## 0.2.1
 
-- Uses the hosted server https://dejavu.abhijith71.dev by default, so Open Web App opens the online app
+- Uses the hosted DejaVu server by default, so Open Web App opens the online app
 
 ## 0.2.2
 
@@ -55,3 +55,7 @@
 ## 0.4.1
 
 - The Marketplace page now says clearly that you don't need to run your own server.
+
+## 0.4.2
+
+- Clearer Marketplace page.
