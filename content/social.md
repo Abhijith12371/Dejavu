@@ -75,7 +75,7 @@ I gave my debugging agent memory of every bug we fixed (Hindsight). It went from
 
 ## 4. YouTube
 
-Upload `video/out/dejavu-demo.mp4` (2:53, 1080p) as **Public**.
+Upload `video/out/dejavu-submission.mp4` (4:35, 1080p) as **Public**.
 
 Title options (pick one):
 1. My AI Agent Remembers Every Bug We Ever Fixed
@@ -99,6 +99,8 @@ In this demo:
 - A brand-new incident is resolved and retained
 - The next day, the same root cause is recognised instantly
 - Reflect: what keeps breaking across every outage
+- Proof it learns: 0/8 to 8/8 as memory grows
+- In VS Code: a risky change is caught on save and fixed "like last time"
 
 Code: https://github.com/Abhijith12371/Dejavu
 Live app: https://dejavu.abhijith71.dev

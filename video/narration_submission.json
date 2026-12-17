@@ -1,0 +1,22 @@
+[
+  {
+    "id": "a_intro",
+    "text": "Hi, I'm Abhijith. I built DejaVu, an agent that remembers every bug your team has already fixed. Most outages and bugs aren't new. They're repeats. The fix already exists in a postmortem or a commit, but nobody can find it in time. So let's see what happens with and without memory."
+  },
+  {
+    "id": "c_curve",
+    "text": "Does it really get smarter? I took nine real bugs from my own whiteboard app and taught them to an empty Hindsight memory in stages. Then I asked the same new questions each time. With no memory, it got zero out of eight right, and it was still sixty nine percent confident. With three bugs, three. With six, six. With all nine, eight out of eight. And for the one problem that matched nothing, it honestly said it hadn't seen it before."
+  },
+  {
+    "id": "d_vscode1",
+    "text": "The same memory works while you code. DejaVu is also a VS Code extension. It reads your repository's history and learns every bug fix. Here, it read sixteen commits of my whiteboard app and learned thirteen bugs."
+  },
+  {
+    "id": "d_vscode2",
+    "text": "Now I make a risky change. I switch the Electron preload build from CommonJS back to ES modules, and save. DejaVu recalls the past bug from Hindsight and warns me: this repeats the earlier crash, fixed in commit three six one c. One click on Fix it like last time shows the fix side by side, and nothing changes until I click apply."
+  },
+  {
+    "id": "e_outro",
+    "text": "What surprised me most: without memory, the agent wasn't unsure. It was confidently wrong. Memory didn't just add facts. It made the agent honest about what it knows. Retain, recall, reflect. DejaVu is open source, live online, and in the VS Code Marketplace. Thanks for watching."
+  }
+]
