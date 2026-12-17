@@ -137,4 +137,4 @@ The code is on GitHub: [github.com/Abhijith12371/Dejavu](https://github.com/Abhi
 
 ## Watch it in action
 
-{% embed PASTE_YOUR_YOUTUBE_LINK_HERE %}
+{% embed https://youtu.be/fzePv8gKh8Q %}
