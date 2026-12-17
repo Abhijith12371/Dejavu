@@ -15,7 +15,7 @@ SEGMENTS = [
     (1.45, 2.55, True, True, 1),       # "Hello everyone"
     (4.62, 9.70, True, True, 1),       # "we have created a VS Code extension, ... your project's bug memory"
     (10.00, 22.10, True, True, 1),     # what it does: tells what worked last time
-    (62.40, 92.80, True, True, 1),     # why it matters for AI agents: they lose context
+    (62.40, 69.40, True, True, 1),     # useful with AI agents like Antigravity, Codex, Claude Code
     (105.00, 111.90, True, True, 1),   # "let's just install this extension"
     (111.90, 117.60, False, False, 4),   # installing (silent, sped up)
     (117.60, 127.00, False, False, 1),   # installed; click Connect
@@ -35,14 +35,22 @@ SEGMENTS = [
     (392.80, 395.70, False, False, 6),   # (silent)
     (395.70, 405.60, False, False, 1),   # installed in Antigravity
     (449.70, 455.90, False, False, 1),   # connect the repo in Antigravity
-    (472.20, 491.70, False, False, 1),   # "is DejaVu connected?"
+    (472.20, 488.40, False, False, 1),   # "is DejaVu connected?"
     (517.10, 537.20, False, False, 1),   # MCP server connected; the prompt: "update the website ..."
     (539.50, 544.60, False, False, 1),   # "... and it will help if needed"
-    (544.60, 637.20, False, False, 12),  # Antigravity working, using DejaVu (sped up)
+    (544.60, 561.00, False, False, 16),  # Antigravity working, using DejaVu (sped up)
+    (561.00, 571.60, False, False, 1),   # why it helps agents: no re-reading the whole repo again and again
+    (571.60, 580.00, False, False, 16),
+    (580.00, 585.60, False, False, 1),   # it doesn't have to remember every bug it faced
+    (585.60, 592.70, False, False, 16),
+    (592.70, 601.50, False, False, 1),   # agents keep forgetting the context of what they built
+    (601.50, 605.60, False, False, 16),
+    (605.60, 618.70, False, False, 1),   # long hours, big context: that's when DejaVu helps
+    (618.70, 637.20, False, False, 16),
     (637.20, 656.10, False, False, 1),   # what it changed; checked past bugs before editing
     (666.70, 669.40, False, False, 1),   # "let us see what DejaVu has done"
     (694.60, 704.40, True, False, 1),    # the updated website
-    (704.40, 708.00, True, False, 3),    # (silent)
+    (704.40, 708.00, True, False, 6),    # (silent)
     (708.00, 714.40, False, False, 1),   # honest limit: new bugs
     (725.50, 731.20, False, False, 1),   # repeats are fixed fast
     (819.20, 824.20, True, True, 1),     # thank you
