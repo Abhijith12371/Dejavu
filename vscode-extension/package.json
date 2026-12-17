@@ -2,7 +2,7 @@
   "name": "dejavu-oncall",
   "displayName": "DejaVu: Your Project's Bug Memory",
   "description": "Remembers every bug your team fixed. Checks your changes as you code, suggests fixes based on how bugs were fixed before, and explains failed commands.",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "publisher": "NagulaVSSAbhijith",
   "icon": "media/icon.png",
   "engines": {
@@ -31,7 +31,12 @@
     "on-call",
     "error",
     "debugging",
-    "quick fix"
+    "quick fix",
+    "mcp",
+    "antigravity",
+    "cursor",
+    "claude code",
+    "ai agent"
   ],
   "main": "./extension.js",
   "extensionDependencies": [
@@ -192,6 +197,17 @@
         "command": "dejavu.signOut",
         "title": "Remove My Keys",
         "category": "DejaVu"
+      },
+      {
+        "command": "dejavu.addToAgent",
+        "title": "Add to AI Agent (Antigravity, Cursor, Claude Code…)",
+        "category": "DejaVu",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "dejavu.removeFromAgents",
+        "title": "Remove from AI Agents",
+        "category": "DejaVu"
       }
     ],
     "menus": {
@@ -253,6 +269,16 @@
           "command": "dejavu.signOut",
           "when": "view == dejavu.repo",
           "group": "more@4"
+        },
+        {
+          "command": "dejavu.addToAgent",
+          "when": "view == dejavu.repo",
+          "group": "navigation@4"
+        },
+        {
+          "command": "dejavu.removeFromAgents",
+          "when": "view == dejavu.repo",
+          "group": "more@5"
         }
       ],
       "commandPalette": [
@@ -322,6 +348,12 @@
         "view": "dejavu.repo",
         "contents": "Can't reach the DejaVu server.\n[Open DejaVu settings](command:workbench.action.openSettings?%22dejavu%22)\n[Set access token](command:dejavu.setToken)\n[Try again](command:dejavu.refresh)",
         "when": "dejavu.offline"
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "dejavu.mcp",
+        "label": "DejaVu: past bugs"
       }
     ]
   },

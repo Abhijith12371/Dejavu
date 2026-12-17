@@ -15,6 +15,7 @@ DejaVu remembers every bug your team has fixed. When something breaks, it tells 
 - **Warns about risky files.** Files where bugs were fixed before show a note at the top: "2 past bugs fixed in this file". Click it to see what broke and how it was fixed.
 - **Explains failed commands.** When a terminal command such as `npm test` fails, DejaVu offers to explain it, with no copy and paste.
 - **Gets smarter.** When you fix something new, save the fix from the answer panel. Next time, DejaVu knows it.
+- **Works with your AI agent.** One click (**DejaVu: Add to AI Agent**, the ✨ button in the sidebar) gives **Antigravity, Cursor, Windsurf or Claude Code** DejaVu's memory as MCP tools. The agent checks its own edits against past bugs, asks about errors, and saves each new fix. In VS Code, agent mode gets DejaVu automatically.
 
 Everything appears in the **DejaVu** sidebar: early warnings, bugs learned and recent commits.
 
@@ -44,6 +45,12 @@ Your GitHub sign-in gives you **your own workspace** on the server: your reposit
 | `dejavu.showPastBugsInFiles` | `true` | Note at the top of files where bugs were fixed before |
 | `dejavu.offerHelpOnFailedCommand` | `true` | Offer help when a terminal command fails |
 
+## Your AI agent
+
+After **DejaVu: Set Up**, run **DejaVu: Add to AI Agent** (or click ✨ in the DejaVu sidebar) and pick your agents. DejaVu adds itself to their MCP settings, using this editor's own runtime, so nothing else needs installing. Then ask the agent: *"Use DejaVu to learn this repository."*
+
+The agent gets six tools: past bugs in a file, check my changes, ask about an error, remember a fix, learn the repository, and insights. To use DejaVu's memory, the agent needs your DejaVu keys, so they are written into that agent's settings file (DejaVu asks first). **DejaVu: Remove from AI Agents** and **DejaVu: Remove My Keys** take them out again. In VS Code's own agent mode nothing is written: the keys are read from secret storage each time.
+
 ## Privacy
 
 When you check changes or ask for a fix, the diff or the files involved are sent to your DejaVu server and its AI model. When a repository is connected, the DejaVu server reads its commit messages, the list of changed files and small diff excerpts of source files. It sends them to your AI provider with your key (or the server's own AI, if you use its access token) and stores what it learns in your workspace's memory. Nothing is sent before you agree to connect the repository. The extension changes your code only when you click **Apply** on a suggested fix, and it never commits or touches your git history.
@@ -61,3 +68,5 @@ When you check changes or ask for a fix, the diff or the files involved are sent
 - `DejaVu: Set Up (your GitHub and AI key)`
 - `DejaVu: Remove My Keys`
 - `DejaVu: Set Server Access Token`
+- `DejaVu: Add to AI Agent (Antigravity, Cursor, Claude Code…)`
+- `DejaVu: Remove from AI Agents`

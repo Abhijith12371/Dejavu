@@ -44,3 +44,10 @@
 ## 0.3.2
 
 - Easier to find in the Marketplace (more search keywords)
+
+## 0.4.0
+
+- **Add to AI Agent**: one click gives Antigravity, Cursor, Windsurf or Claude Code DejaVu's memory as MCP tools (past bugs in a file, check my changes, ask about an error, remember a fix, learn the repository, insights). It runs on the editor's own runtime, so no Node or Python is needed.
+- VS Code agent mode gets DejaVu automatically, with your keys read from secret storage.
+- Removing your keys also removes DejaVu from your agents' settings.
+

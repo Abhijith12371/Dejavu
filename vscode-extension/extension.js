@@ -7,6 +7,7 @@ const vscode = require("vscode");
 const { DejaVuClient, pickAuth } = require("./src/client");
 const { answerHtml, warningHtml, bugHtml } = require("./src/panels");
 const { Coding } = require("./src/coding");
+const { Agents } = require("./src/agents");
 
 const TOKEN_KEY = "dejavu.token";      // the DejaVu server's access token (only for its owner and people they trust)
 const GH_KEY = "dejavu.githubToken";   // the user's own pasted GitHub token
@@ -22,7 +23,7 @@ let ghCache = null;
 let server = {};            // what /api/status said (personal workspace or the server's own)
 let setupOffered = false;
 let lastAutoSync = 0;
-let ctx, client, tree, statusItem, output, coding;
+let ctx, client, tree, statusItem, output, coding, agents;
 let gitApi, gitRepo, headSub, lastHead;
 let repo = null;
 let offline = false;
@@ -46,6 +47,9 @@ function activate(context) {
     getRepo: () => repo, getGitRepo: () => gitRepo,
   });
 
+  agents = new Agents({ context, getAuth, serverUrl: () => client.base, log, openUrl });
+  agents.providerOn = agents.registerProvider();
+
   const cmd = (id, fn) => context.subscriptions.push(
     vscode.commands.registerCommand(id, (...a) => Promise.resolve().then(() => fn(...a)).catch(showError)));
   cmd("dejavu.connect", () => connect());
@@ -65,9 +69,11 @@ function activate(context) {
   cmd("dejavu.fixWarning", (uri, message) => coding.fixWarning(uri, message));
   cmd("dejavu.fileBugs", (rel) => coding.pickFileBug(rel, showBug));
   cmd("dejavu.suggestFix", suggestFixFromEditor);
+  cmd("dejavu.addToAgent", () => agents.add());
+  cmd("dejavu.removeFromAgents", () => agents.removeAll());
 
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => {
-    if (e.affectsConfiguration("dejavu")) init().catch(showError);
+    if (e.affectsConfiguration("dejavu")) { agents.refresh(); init().catch(showError); }
   }));
   init().catch(showError);
   return { client }; // exposed for tests
@@ -382,8 +388,10 @@ async function setup() {
   repo = null;
   await init();
   if (server.workspace === "personal") {
+    agents.refresh();
     vscode.window.showInformationMessage(`DejaVu is set up for ${server.user}. Your keys stay in VS Code's secret storage and are sent only to ` +
-      `${client.base}, which keeps them in memory, never on disk. Your memory is separate from everyone else's.`);
+      `${client.base}, which keeps them in memory, never on disk. Your memory is separate from everyone else's.`,
+      "Add DejaVu to my AI agent").then((pick) => pick && agents.add()).catch(showError);
   }
 }
 
@@ -395,6 +403,10 @@ async function signOut() {
   await ctx.secrets.delete(AI_KEY);
   await ctx.globalState.update("dejavu.githubMode", undefined);
   ghCache = null;
+  agents.refresh();
+  // agents' settings hold a copy of the keys: take DejaVu out of them too
+  const removed = await agents.removeAll(true);
+  if (removed.length) vscode.window.showInformationMessage(`Also removed DejaVu (and your keys) from ${removed.join(", ")}.`);
   await init();
 }
 

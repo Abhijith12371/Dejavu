@@ -83,7 +83,8 @@ def api(method: str, path: str, body=None, timeout: int = 60):
 
 # ---------- the repository the agent is working in ----------
 def git(args, cwd, timeout=30) -> str:
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout,
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}  # never wait for a password
+    r = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout,
                        encoding="utf-8", errors="replace")
     if r.returncode:
         raise DejaVuError(f"git {' '.join(args[:2])} failed in {cwd}: {r.stderr.strip()[:300]}")

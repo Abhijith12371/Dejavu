@@ -4,7 +4,9 @@ Gives an AI agent, such as **Antigravity, Cursor, Claude Code or VS Code's agent
 every bug your project already fixed. The agent can then check its own changes against past bugs before
 you ever see them, and save each new fix so it is recognized next time.
 
-It is one file, [`dejavu_mcp.py`](dejavu_mcp.py): Python 3.9 or newer, nothing to install.
+**Easiest:** install the DejaVu VS Code extension (works in Antigravity, Cursor and Windsurf too), run **DejaVu: Set Up**, then **DejaVu: Add to AI Agent**. It does everything below for you.
+
+The manual way: it is one file, [`dejavu_mcp.py`](dejavu_mcp.py): Python 3.9 or newer, nothing to install.
 
 ## Tools the agent gets
 
