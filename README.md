@@ -30,16 +30,6 @@
 
 Each entry in [data/incidents.json](data/incidents.json) is a paraphrased summary of the source: symptoms, root cause, what worked, what failed or slowed recovery, and follow-ups. Recovery times are taken from each postmortem's own timeline. Meta's post gives no duration, so that field is left empty. The five live alerts in [data/scenarios.json](data/scenarios.json) are written for a fictional team's stack and reproduce those real failure mechanisms.
 
-## The demo story (about 3 minutes)
-
-1. **Load history.** Click *Load public postmortems*. The 12 postmortems are retained into Hindsight, and the header counter shows the extracted memories.
-2. **Alert 1, a bad global rule push.** Click *Compare: without vs with memory*. Both agents suspect the new ruleset. Only DejaVu cites CF-2019-07 and CF-2025-11, recommends the global kill switch, and warns that chasing a DDoS is the instinct that cost Cloudflare time.
-3. **Alert 2, a novel incident (an internal mTLS certificate expired).** Nothing in memory matches. DejaVu says so, cites no incidents, and gives generic advice. Resolve it with *Fill demo resolution → Commit postmortem to memory*. The fix is now your team's own memory.
-4. **Alert 3, the next day: the same root cause on another service.** DejaVu now cites the incident you just resolved, repeats your exact fix (new Vault token, `cmctl renew`, roll pods) and pages the engineer who fixed it. **This is the learning curve.**
-5. **Alert 4, a database failover after a network blip.** DejaVu recognises GitHub's October 2018 failure mode. It warns against failing back while the old primary still has writes that never replicated, and says to pause webhooks and deploys first.
-6. **Alert 5, an internal endpoint resolves to nothing.** DejaVu matches AWS's October 2025 DNS race: restore the record, pause the automation, and contain the retry storm.
-7. **Reliability insights tab.** Hindsight `reflect` reasons across every company's outages and your own: recurring patterns, mitigations that work, and instincts that waste time.
-
 ## Connect your repo: DejaVu learns from every commit
 
 Open the **Repos** tab and paste a GitHub link (`https://github.com/owner/repo`) or a project folder on your computer.
@@ -144,7 +134,7 @@ uvicorn backend.app:app --port 8000
 # open http://localhost:8000 (homepage) or http://localhost:8000/app (the app)
 ```
 
-**Before each live demo:** run `python scripts/reset_demo.py --yes`, then restart the server. It deletes the bank and re-seeds the 12 public postmortems, so scenario 3 only matches *after* you resolve scenario 2 on stage.
+**To start fresh:** run `python scripts/reset_demo.py --yes`, then restart the server. It deletes the memory bank and re-loads the 12 public postmortems.
 
 **Any OpenAI-compatible LLM works.** For example, DeepSeek:
 ```
