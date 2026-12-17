@@ -73,6 +73,10 @@ Tested: a commit that switched the Electron main process back to ES modules got 
 | 6 | 6 / 8 | 55% | no |
 | 9 | 8 / 8 | 62% | no |
 
+## For AI coding agents (MCP)
+
+[`mcp/dejavu_mcp.py`](mcp/dejavu_mcp.py) gives agents like Antigravity, Cursor, Claude Code and VS Code agent mode DejaVu's memory as tools: past bugs in a file, check my changes, ask about an error, remember a fix, learn the repo, insights. One file, standard-library Python. Setup: [mcp/README.md](mcp/README.md).
+
 ## VS Code extension
 
 `vscode-extension/` puts DejaVu inside the editor. It connects the open git repository (after asking), shows the bugs learned and early warnings in a sidebar, and pops up a warning when your new commit looks like an old bug. To ask about an error, right-click a selection in the editor or the terminal and choose **Ask About This Error**. Fixes you save from the answer panel go back into memory.

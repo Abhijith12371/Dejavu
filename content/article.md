@@ -8,12 +8,13 @@ So I built **DejaVu**: an agent that reads a repository's history, remembers eve
 
 ## What it does
 
-DejaVu is a server, a web app and a VS Code extension:
+DejaVu is a server, a web app, a VS Code extension and an MCP tool for AI coding agents:
 
 1. **Connect a repo.** DejaVu reads the commit history. An LLM decides which commits fixed bugs, and each fix (symptoms, root cause, what worked, files changed) is **retained** into a Hindsight memory bank.
 2. **Watch new commits.** Every new commit is checked against memory. If it changes the same thing that caused a past bug, DejaVu raises an early warning before anything breaks.
 3. **Help while coding.** In VS Code, saving a file checks your uncommitted diff against past bugs. Risky lines get a squiggle and a quick fix: *Fix it like last time*.
 4. **Answer "what broke?"** Paste an error, or let a failed terminal command trigger it. DejaVu **recalls** similar past incidents and answers with the proven fix and the commit that most likely caused it.
+5. **Give AI agents the same memory.** Through MCP, agents like Antigravity, Cursor or Claude Code check their own edits against past bugs and save each new fix.
 
 The on-call memory can also start from real public postmortems (Cloudflare, AWS, GitHub, Slack and others), so it is useful before your team has logged a single incident.
 
@@ -131,6 +132,6 @@ Without memory, the same diff gets a generic "consider testing your build config
 
 ## Why this matters
 
-Teams already pay for this knowledge: postmortems nobody re-reads, senior engineers answering the same question twice, outages that rerun last quarter's. What's missing is a place to put it that the next engineer and the next model call can use. [Agent memory](https://vectorize.io/what-is-agent-memory) is that place. Once DejaVu had it, it stopped being a confident guesser and started being the colleague who says, "we've seen this before, here's what fixed it."
+Teams already pay for this knowledge, in postmortems nobody re-reads. What's missing is a place to put it that the next engineer and the next model call can use. [Agent memory](https://vectorize.io/what-is-agent-memory) is that place. Once DejaVu had it, it stopped being a confident guesser and started being the colleague who says, "we've seen this before, here's what fixed it."
 
-The code is on GitHub: [github.com/Abhijith12371/Dejavu](https://github.com/Abhijith12371/Dejavu). The VS Code extension is on the Marketplace as **NagulaVSSAbhijith.dejavu-oncall**.
+The code is on GitHub: [github.com/Abhijith12371/Dejavu](https://github.com/Abhijith12371/Dejavu). The VS Code extension is on the Marketplace as **NagulaVSSAbhijith.dejavu-oncall**, and the MCP tool is in the repo's `mcp/` folder.
