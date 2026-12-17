@@ -2,7 +2,7 @@
   "name": "dejavu-oncall",
   "displayName": "DejaVu: Your Project's Bug Memory",
   "description": "Remembers every bug your team fixed. Checks your changes as you code, suggests fixes based on how bugs were fixed before, and explains failed commands.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "NagulaVSSAbhijith",
   "icon": "media/icon.png",
   "engines": {

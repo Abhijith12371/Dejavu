@@ -51,3 +51,7 @@
 - VS Code agent mode gets DejaVu automatically, with your keys read from secret storage.
 - Removing your keys also removes DejaVu from your agents' settings.
 
+
+## 0.4.1
+
+- The Marketplace page now says clearly that you don't need to run your own server.
