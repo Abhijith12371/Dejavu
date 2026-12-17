@@ -29,7 +29,9 @@ Everything appears in the **DejaVu** sidebar: early warnings, bugs learned and r
 
 Your GitHub sign-in gives you **your own workspace** on the server: your repositories and the bugs DejaVu learned from them are never shown to anyone else. Your keys are kept in VS Code's secret storage, sent only over https to your DejaVu server, and held there in memory only, never saved to disk or logs.
 
-**Running your own server:** start it with `uvicorn backend.app:app --port 8000` (see the project README) and set **DejaVu: Server Url** to `http://localhost:8000`. A server on your own computer can read local folders and uses the keys in its own `.env`. If a team server gives you its access token, use **DejaVu: Set Server Access Token** instead of your own keys.
+**You don't need to run a server.** DejaVu uses the hosted server at https://dejavu.abhijith71.dev by default.
+
+**Optional, for teams that want to keep everything on their own machines:** run your own DejaVu server. Start it with `uvicorn backend.app:app --port 8000` (see the project README) and set **DejaVu: Server Url** to `http://localhost:8000`. A server on your own computer can read local folders and uses the keys in its own `.env`. If a team server gives you its access token, use **DejaVu: Set Server Access Token** instead of your own keys.
 
 ## Settings
 
