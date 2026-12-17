@@ -134,6 +134,39 @@ def part(name, sid, shots):
     return out
 
 
+REC = Path(r"C:/Users/abhij/AppData/Local/Temp/claude/s/313070124194/scratchpad/rec.mp4")
+
+
+def vpart(name, sid, pieces):
+    """pieces: [(src_start, src_end, weight, crop_y)]; real screen footage sped up to fit the narration."""
+    m = meta(sid)
+    total = LEAD + m["duration"] + TAIL
+    cap, mus = captions(m, name), music(total, name)
+    wsum = sum(p[2] for p in pieces)
+    clips = []
+    for i, (a, b, w, y) in enumerate(pieces):
+        out_d = total * w / wsum
+        clip = PARTS / f"{name}_{i}.mp4"
+        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", str(a), "-t", str(b - a), "-i", str(REC),
+             "-vf", f"crop=1240:698:0:{y},scale=1920:1080:flags=lanczos,setpts=PTS*{out_d / (b - a):.5f},fps={FPS},format=yuv420p",
+             "-an", "-t", f"{out_d:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "18", str(clip)])
+        clips.append(clip)
+    lst = PARTS / f"{name}_list.txt"
+    lst.write_text("".join(f"file '{c.name}'\n" for c in clips), encoding="utf-8")
+    ms = int(LEAD * 1000)
+    out = PARTS / f"{name}.mp4"
+    fc = (f"[0:v]subtitles={cap.name},format=yuv420p[v];"
+          f"[1:a]aresample={SR},adelay={ms}|{ms},apad,volume=2.4,asplit=2[vo1][vo2];"
+          f"[2:a]volume=0.06[bg];[bg][vo1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[duck];"
+          f"[duck][vo2]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]")
+    run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst.name,
+         "-i", str(AUD / f"{sid}.mp3"), "-i", mus.name, "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+         "-t", f"{total:.2f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+         "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-ac", "2", out.name], cwd=PARTS)
+    print(f"{name}: {total:.1f}s")
+    return out
+
+
 def word_time(sid, word, nth=1):
     seen = 0
     for w in meta(sid)["words"]:
@@ -151,9 +184,11 @@ def main():
         part("p1_intro", "a_intro", [("intro.png", 0)]),
         HERE / "out" / "dejavu-demo.mp4",
         part("p3_curve", "c_curve", [("curve.png", 0)]),
-        part("p4_vscode1", "d_vscode1", [("vs1.png", 0)]),
-        part("p5_vscode2", "d_vscode2", [("vs2.png", 0), ("vs3.png", word_time("d_vscode2", "recalls")),
-                                         ("vs4.png", word_time("d_vscode2", "One"))]),
+        vpart("p4_install", "d_v1", [(0, 24, 1, 0)]),
+        vpart("p5_learn", "d_v2", [(40, 176, 3, 0), (176, 186, 1.2, 0)]),
+        vpart("p6_change", "d_v3", [(196, 216, 1, 200)]),
+        vpart("p7_warn", "d_v4", [(216, 238, 1, 200), (238, 252, 2.2, 200)]),
+        vpart("p8_fix", "d_v5", [(254, 266, 1, 200), (266, 296, 1.6, 200), (296, 306, 0.6, 200)]),
         part("p6_outro", "e_outro", [("outro.png", 0)]),
     ]
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]

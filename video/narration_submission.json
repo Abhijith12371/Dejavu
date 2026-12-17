@@ -8,12 +8,24 @@
     "text": "Does it really get smarter? I took nine real bugs from my own whiteboard app and taught them to an empty Hindsight memory in stages. Then I asked the same new questions each time. With no memory, it got zero out of eight right, and it was still sixty nine percent confident. With three bugs, three. With six, six. With all nine, eight out of eight. And for the one problem that matched nothing, it honestly said it hadn't seen it before."
   },
   {
-    "id": "d_vscode1",
-    "text": "The same memory works while you code. DejaVu is also a VS Code extension. It reads your repository's history and learns every bug fix. Here, it read sixteen commits of my whiteboard app and learned thirteen bugs."
+    "id": "d_v1",
+    "text": "The same memory works while you code. Here is the real VS Code extension, installed straight from the Marketplace."
   },
   {
-    "id": "d_vscode2",
-    "text": "Now I make a risky change. I switch the Electron preload build from CommonJS back to ES modules, and save. DejaVu recalls the past bug from Hindsight and warns me: this repeats the earlier crash, fixed in commit three six one c. One click on Fix it like last time shows the fix side by side, and nothing changes until I click apply."
+    "id": "d_v2",
+    "text": "I connect my whiteboard app. DejaVu reads its twelve commits and learns thirteen bugs, each with how it was fixed."
+  },
+  {
+    "id": "d_v3",
+    "text": "Now a risky change: I switch the Electron preload build from CommonJS to ES modules, and save."
+  },
+  {
+    "id": "d_v4",
+    "text": "A few seconds later, a yellow squiggle. DejaVu recalled the past bug from Hindsight: high risk, this repeats the crash fixed in commit three six one c."
+  },
+  {
+    "id": "d_v5",
+    "text": "I click the lightbulb, and choose fix it like last time. It shows my code next to the suggested fix, and explains why. Nothing changes until I click apply. Done."
   },
   {
     "id": "e_outro",

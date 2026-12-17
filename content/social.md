@@ -75,7 +75,7 @@ I gave my debugging agent memory of every bug we fixed (Hindsight). It went from
 
 ## 4. YouTube
 
-Upload `video/out/dejavu-submission.mp4` (4:35, 1080p) as **Public**.
+Upload `video/out/dejavu-submission.mp4` (4:45, 1080p) as **Public**.
 
 Title options (pick one):
 1. My AI Agent Remembers Every Bug We Ever Fixed
