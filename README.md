@@ -79,14 +79,13 @@ While you code, it also:
 
 The extension contains no keys, paths or project data. It only needs the address of a DejaVu server (`dejavu.serverUrl`). Anyone can use a shared server with **their own keys**: **DejaVu: Set Up** signs them in with GitHub and takes their own AI key. Each GitHub account gets its own workspace (separate memory bank and repo list), and the keys are held in the server's memory only (`backend/workspaces.py`). The server owner's own workspace is opened with `DEJAVU_API_TOKEN` (**DejaVu: Set Server Access Token**).
 
-```bash
-cd vscode-extension
-npx @vscode/vsce package --skip-license --allow-missing-repository   # builds dejavu-oncall-0.1.0.vsix
-code --install-extension dejavu-oncall-0.1.0.vsix
-node test/smoke.js http://localhost:8000 <throwaway git repo> [token]   # end-to-end test against a live server
-```
+**Install it:**
 
-To publish on the Marketplace, create a publisher at https://marketplace.visualstudio.com/manage and set `publisher` in `vscode-extension/package.json` to its id. Then run `npx @vscode/vsce login <id>` and `npx @vscode/vsce publish`.
+- In VS Code, open Extensions (`Ctrl+Shift+X`), search **DejaVu**, and click **Install**
+- Or open the Marketplace page: https://marketplace.visualstudio.com/items?itemName=NagulaVSSAbhijith.dejavu-oncall
+- Or from a terminal: `code --install-extension NagulaVSSAbhijith.dejavu-oncall`
+
+Then run **DejaVu: Set Up** from the Command Palette and open any git repository.
 
 ## How Hindsight memory is used
 
