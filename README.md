@@ -111,7 +111,7 @@ backend/agent.py    recall → prompt → JSON brief → sanitise (drop hallucin
 backend/memory.py   HindsightMemory (real) | LocalMemory (keyword fallback, demo-only)
 backend/llm.py      OpenAI-compatible client (Groq, DeepSeek, …): JSON mode, <think> stripping, repair retry,
                     model fallback (gpt-oss-120b → qwen3-32b), 429 back-off
-data/incidents.json 12 real public postmortems (with sources); data/scenarios.json 5 live demo alerts
+data/incidents.json 12 real public postmortems (with sources); data/scenarios.json 5 sample alerts
 ```
 
 Edge cases handled:
